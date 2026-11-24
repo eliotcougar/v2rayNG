@@ -578,4 +578,10 @@
     <string name="title_pref_remember_routes_per_wifi_network">Ghi nhớ tuyến khả dụng cho từng mạng Wi-Fi</string>
     <string name="summary_pref_remember_routes_per_wifi_network">Dùng tên mạng Wi-Fi đang kết nối để lưu lịch sử tuyến riêng. Cần quyền vị trí chính xác vì Android bảo vệ tên mạng Wi-Fi như thông tin vị trí.</string>
     <string name="toast_precise_location_required_for_wifi_route_memory">Cần quyền vị trí chính xác để đọc tên mạng Wi-Fi</string>
+
+    <string name="action_exit">Thoát</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_more">Thêm</string>
+    <string name="action_clear">Xoá</string>
+    <string name="connection_connected_tv">Đã kết nối</string>
 </resources>

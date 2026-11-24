@@ -578,4 +578,10 @@
     <string name="title_pref_remember_routes_per_wifi_network">按 Wi-Fi 网络记住可用路由</string>
     <string name="summary_pref_remember_routes_per_wifi_network">使用当前连接的 Wi-Fi 名称分别保存路由历史。由于 Android 将 Wi-Fi 名称作为位置信息加以保护，因此需要精确位置权限。</string>
     <string name="toast_precise_location_required_for_wifi_route_memory">读取 Wi-Fi 网络名称需要精确位置权限</string>
+
+    <string name="action_exit">退出</string>
+    <string name="action_back">返回</string>
+    <string name="action_more">更多</string>
+    <string name="action_clear">清除</string>
+    <string name="connection_connected_tv">已连接</string>
 </resources>

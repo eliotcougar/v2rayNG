@@ -24,11 +24,15 @@ data class MainUiState(
     val isTesting: Boolean = false,
     val status: MainStatus = MainStatus.Disconnected,
     val connectionTargetText: String = "",
+    val searchQuery: String = "",
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
     val shareQRCodeBitmap: android.graphics.Bitmap? = null
-)
+) {
+    internal val idleConnectionTarget: String?
+        get() = connectionTargetText.takeIf { status == MainStatus.Connected && it.isNotBlank() }
+}
 
 /**
  * All possible user interaction intents
@@ -70,5 +74,7 @@ sealed interface MainAction {
 
     data class ImportBatchConfig(val configText: String) : MainAction
 
-    data object LocateHandled : MainAction
+    data class LocateHandled(val target: LocateTarget) : MainAction
+    data class MoveServer(val groupId: String, val fromGuid: String, val toGuid: String) : MainAction
+    data object Exit : MainAction
 }

@@ -318,7 +318,7 @@ object CoreServiceManager {
      */
     fun getRunningServerName() = currentConfig?.remarks.orEmpty()
 
-    fun setActiveOutboundUpdatesEnabled(enabled: Boolean) {
+    private fun setActiveOutboundUpdatesEnabled(enabled: Boolean) {
         activeOutboundUpdatesEnabled.set(enabled)
         if (enabled && isPolicyRouteTrackingActive()) {
             startActiveOutboundPolling()
@@ -849,6 +849,9 @@ object CoreServiceManager {
                     measureV2rayDelay(intent.getStringExtra("content").orEmpty())
                 }
 
+                AppConfig.MSG_SET_ACTIVE_OUTBOUND_UPDATES -> {
+                    setActiveOutboundUpdatesEnabled(intent.getStringExtra("content").toBoolean())
+                }
             }
 
         }

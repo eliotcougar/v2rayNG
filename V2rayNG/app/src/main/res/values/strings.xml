@@ -581,4 +581,10 @@
     <string name="title_pref_remember_routes_per_wifi_network">Remember viable routes per Wi-Fi network</string>
     <string name="summary_pref_remember_routes_per_wifi_network">Uses the connected Wi-Fi name to keep separate route histories. Requires precise location permission because Android protects Wi-Fi names as location information.</string>
     <string name="toast_precise_location_required_for_wifi_route_memory">Precise location permission is required to read the Wi-Fi network name</string>
+
+    <string name="action_exit">Exit</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More</string>
+    <string name="action_clear">Clear</string>
+    <string name="connection_connected_tv">Connected</string>
 </resources>
