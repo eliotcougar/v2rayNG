@@ -594,4 +594,7 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <string name="action_add_subscription">Add subscription</string>
+    <string name="action_share">Share</string>
+    <string name="action_update_subscriptions">Update subscriptions</string>
 </resources>

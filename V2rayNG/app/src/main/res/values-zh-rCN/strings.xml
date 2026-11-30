@@ -591,4 +591,7 @@
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已连接</string>
+    <string name="action_add_subscription">添加订阅</string>
+    <string name="action_share">分享</string>
+    <string name="action_update_subscriptions">更新订阅</string>
 </resources>

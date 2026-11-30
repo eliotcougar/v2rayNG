@@ -601,4 +601,7 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+    <string name="action_add_subscription">إضافة اشتراك</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_update_subscriptions">تحديث الاشتراكات</string>
 </resources>

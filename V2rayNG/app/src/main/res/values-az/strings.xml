@@ -595,4 +595,7 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
 </resources>

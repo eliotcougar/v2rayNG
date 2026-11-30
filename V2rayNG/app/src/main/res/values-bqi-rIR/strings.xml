@@ -593,4 +593,7 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
+    <string name="action_add_subscription">ٱووردن اشتراک</string>
+    <string name="action_share">همرسانی</string>
+    <string name="action_update_subscriptions">ورۊ کردن اشتراکا</string>
 </resources>
