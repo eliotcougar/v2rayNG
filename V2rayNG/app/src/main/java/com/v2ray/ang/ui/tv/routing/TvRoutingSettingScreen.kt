@@ -1,7 +1,6 @@
 package com.v2ray.ang.ui.tv.routing
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -218,7 +217,7 @@ internal fun TvRoutingSettingScreen(rules: List<RulesetItem>, loading: Boolean, 
                 val previous = rowFocus[ids.getOrNull(index - 1)]
                 val next = rowFocus[ids.getOrNull(index + 1)]
                 val moving = reorder.isMoving(rule.id)
-                val movement = if (loading) null else DpadReorderItem(reorder, rule.id, index, rules.size, ::verticalDpadReorderTarget) { _, to ->
+                val movement = DpadReorderItem(reorder, rule.id, index, rules.size, ::verticalDpadReorderTarget) { _, to ->
                     ids.getOrNull(to)?.let { onAction(TvRoutingListAction.Move(rule.id, it)) }
                 }
                 val navigation: @Composable (RoutingControl) -> Modifier = { control ->
@@ -227,7 +226,7 @@ internal fun TvRoutingSettingScreen(rules: List<RulesetItem>, loading: Boolean, 
                             { next?.get(control)?.let(requestRow) ?: true })
                 }
                 Column(Modifier.zIndex(if (moving) 1f else 0f)) {
-                    TvRoutingRuleRow(rule, targets, navigation, moving, movement,
+                    TvRoutingRuleRow(rule, targets, navigation, moving, movement, enabled = !loading,
                         onEdit = { if (!loading) onAction(TvRoutingListAction.Edit(rule.id)) },
                         onEnable = { onAction(TvRoutingListAction.Enable(rule.id, it)) },
                         onDelete = { if (!loading) deleteId = rule.id })
@@ -273,14 +272,15 @@ internal fun TvRoutingSettingScreen(rules: List<RulesetItem>, loading: Boolean, 
 @Composable
 private fun TvRoutingRuleRow(
     rule: RulesetItem, targets: Map<RoutingControl, FocusRequester>, navigation: @Composable (RoutingControl) -> Modifier,
-    moving: Boolean, movement: DpadReorderItem?, onEdit: () -> Unit, onEnable: (Boolean) -> Unit, onDelete: () -> Unit
+    moving: Boolean, movement: DpadReorderItem, enabled: Boolean, onEdit: () -> Unit, onEnable: (Boolean) -> Unit, onDelete: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().tvListRowDecoration(focused, moving).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).heightIn(min = 56.dp)
             .then(navigation(RoutingControl.Rule)).focusRequester(targets.getValue(RoutingControl.Rule))
             .onFocusChanged { focused = it.isFocused }
-            .then(if (movement == null) Modifier.focusable() else Modifier.dpadLongPressToMove(movement, onEdit))
+            // Keep a single focus/key target while the list reloads after editing.
+            .dpadLongPressToMove(movement, onEdit, enabled)
             .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(rule.remarks.orEmpty(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
