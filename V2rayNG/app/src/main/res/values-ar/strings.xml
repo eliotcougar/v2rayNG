@@ -604,4 +604,5 @@
     <string name="action_add_subscription">إضافة اشتراك</string>
     <string name="action_share">مشاركة</string>
     <string name="action_update_subscriptions">تحديث الاشتراكات</string>
+    <string name="acc_invalid_field_value">قيمة غير صالحة</string>
 </resources>

@@ -594,4 +594,5 @@
     <string name="action_add_subscription">新增訂閱</string>
     <string name="action_share">分享</string>
     <string name="action_update_subscriptions">更新訂閱</string>
+    <string name="acc_invalid_field_value">值無效</string>
 </resources>

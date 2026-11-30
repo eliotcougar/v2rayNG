@@ -594,4 +594,5 @@
     <string name="action_add_subscription">Thêm gói đăng ký</string>
     <string name="action_share">Chia sẻ</string>
     <string name="action_update_subscriptions">Cập nhật các gói đăng ký</string>
+    <string name="acc_invalid_field_value">Giá trị không hợp lệ</string>
 </resources>

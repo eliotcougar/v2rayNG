@@ -598,4 +598,5 @@
     <string name="action_add_subscription">Abunəlik əlavə et</string>
     <string name="action_share">Paylaş</string>
     <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
 </resources>

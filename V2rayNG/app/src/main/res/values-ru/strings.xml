@@ -600,4 +600,5 @@
     <string name="action_add_subscription">Добавить подписку</string>
     <string name="action_share">Поделиться</string>
     <string name="action_update_subscriptions">Обновить подписки</string>
+    <string name="acc_invalid_field_value">Недопустимое значение</string>
 </resources>
