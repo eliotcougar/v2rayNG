@@ -24,10 +24,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,6 +64,7 @@ import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.AppDivider
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import com.v2ray.ang.ui.tv.compose.dpadLogicalHorizontalNavigation
@@ -68,6 +74,9 @@ import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.component.drawerItems
 import com.v2ray.ang.ui.mobile.main.component.primaryDrawerItems
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.first
 
 private val V2rayNgFontFamily = FontFamily(Font(R.font.montserrat_thin))
 private val TvDrawerCollapsedWidth = 72.dp
@@ -101,11 +110,12 @@ fun TvMainNavigationDrawer(
 ) {
     val mobileColors = MaterialTheme.colorScheme
     val tvColors = remember(mobileColors) { mobileColors.toTvColorScheme() }
+    val lastDestination = rememberSaveable { mutableStateOf(drawerItems.first()) }
     TvMaterialTheme(colorScheme = tvColors) {
         TvModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = { drawerValue ->
-                TvMainDrawerContent(drawerValue, focusGeneration, onClose, onNavigate)
+                TvMainDrawerContent(drawerValue, focusGeneration, lastDestination, onClose, onNavigate)
             },
             content = {
                 Box(modifier = Modifier.fillMaxSize().padding(start = TvDrawerCollapsedWidth)) { content() }
@@ -118,17 +128,34 @@ fun TvMainNavigationDrawer(
 private fun NavigationDrawerScope.TvMainDrawerContent(
     drawerValue: TvDrawerValue,
     focusGeneration: Int,
+    lastDestination: MutableState<MainDestination>,
     onClose: () -> Unit,
     onNavigate: (MainDestination) -> Unit
 ) {
     val focusRequesters = remember { List(drawerItems.size) { FocusRequester() } }
     val drawerScrollState = rememberScrollState()
     var focusedIndex by remember { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val window = LocalWindowInfo.current
 
     LaunchedEffect(drawerValue, focusGeneration) {
         if (drawerValue == TvDrawerValue.Open) {
-            requestFocusWhenReady(focusRequesters[focusedIndex], focusRequesters.first())
+            // The main Activity can be recreated behind a drawer destination. Don't
+            // restore focus until its window is actually interactive again.
+            if (lifecycle.currentState != Lifecycle.State.RESUMED || !window.isWindowFocused) {
+                lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+                snapshotFlow { window.isWindowFocused }.first { it }
+                withFrameNanos { }
+            }
+            val index = drawerItems.indexOf(lastDestination.value)
+            requestFocusWhenReady(focusRequesters[index], focusRequesters.first())
         }
+    }
+
+    fun moveFocus(index: Int): Boolean {
+        lastDestination.value = drawerItems[index]
+        focusRequesters[index].requestFocus()
+        return true
     }
 
     val drawerWidth by animateDpAsState(
@@ -192,7 +219,12 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                 }
                 TvListItem(
                     selected = false,
-                    onClick = { onNavigate(item) },
+                    onClick = {
+                        // Recreating the drawer can briefly focus its first item. Return to the
+                        // destination the user opened, not to that transient focus target.
+                        lastDestination.value = item
+                        onNavigate(item)
+                    },
                     headlineContent = {
                         TvText(stringResource(item.labelRes), modifier = Modifier.alpha(labelAlpha), maxLines = 1)
                     },
@@ -214,14 +246,8 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                         .onFocusChanged { if (it.isFocused) focusedIndex = index }
                         .dpadLogicalHorizontalNavigation(onMovePrevious = {}, onMoveNext = onClose)
                         .dpadVerticalFocusNavigation(
-                            onMoveUp = {
-                                focusRequesters[(index - 1).coerceAtLeast(0)].requestFocus()
-                                true
-                            },
-                            onMoveDown = {
-                                focusRequesters[(index + 1).coerceAtMost(focusRequesters.lastIndex)].requestFocus()
-                                true
-                            }
+                            onMoveUp = { moveFocus((index - 1).coerceAtLeast(0)) },
+                            onMoveDown = { moveFocus((index + 1).coerceAtMost(focusRequesters.lastIndex)) }
                         )
                 )
             }
