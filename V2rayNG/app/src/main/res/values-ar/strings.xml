@@ -601,4 +601,5 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+    <string name="action_info">معلومات</string>
 </resources>
