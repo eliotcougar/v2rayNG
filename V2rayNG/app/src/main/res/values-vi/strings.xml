@@ -591,4 +591,5 @@
     <string name="action_more">Thêm</string>
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
+    <string name="routing_settings_enable_rule">Bật quy tắc</string>
 </resources>

@@ -593,4 +593,5 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
+    <string name="routing_settings_enable_rule">فعال کردن قاعده</string>
 </resources>

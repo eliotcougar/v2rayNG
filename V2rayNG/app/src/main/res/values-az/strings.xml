@@ -595,4 +595,5 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+    <string name="routing_settings_enable_rule">Qaydanı aktivləşdir</string>
 </resources>
