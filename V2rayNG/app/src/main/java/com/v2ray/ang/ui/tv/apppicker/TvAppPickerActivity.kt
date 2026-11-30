@@ -1,0 +1,59 @@
+package com.v2ray.ang.ui.tv.apppicker
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.viewModels
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.vm.AppPickerViewModel
+
+class TvAppPickerActivity : BaseComponentActivity() {
+    companion object {
+        private const val EXTRA_SELECTED_PACKAGES = "selected_packages"
+        private const val EXTRA_PICKER_TITLE = "picker_title"
+
+        internal fun createIntent(context: Context, selectedPackages: Collection<String>, title: String? = null): Intent =
+            Intent(context, TvAppPickerActivity::class.java).apply {
+                putStringArrayListExtra(EXTRA_SELECTED_PACKAGES, ArrayList(selectedPackages))
+                title?.let { putExtra(EXTRA_PICKER_TITLE, it) }
+            }
+
+        internal fun getSelectedPackages(intent: Intent?): List<String> =
+            intent?.getStringArrayListExtra(EXTRA_SELECTED_PACKAGES).orEmpty()
+    }
+
+    private val viewModel: AppPickerViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        viewModel.initialize(getSelectedPackages(intent))
+        viewModel.loadApps()
+    }
+
+    override fun finish() {
+        setResult(RESULT_OK, Intent().putStringArrayListExtra(EXTRA_SELECTED_PACKAGES, ArrayList(viewModel.getSelectedPackages())))
+        super.finish()
+    }
+
+    @Composable
+    override fun ScreenContent() {
+        val apps by viewModel.displayedApps.collectAsStateWithLifecycle()
+        val loading by viewModel.isLoading.collectAsStateWithLifecycle()
+        val selection by viewModel.selectedPackages.collectAsStateWithLifecycle()
+        TvAppPickerScreen(
+            title = intent.getStringExtra(EXTRA_PICKER_TITLE) ?: getString(R.string.per_app_proxy_settings),
+            apps = apps,
+            loading = loading,
+            selection = selection,
+            onBack = ::finish,
+            onFilter = viewModel::filterApps,
+            onToggle = viewModel::toggleApp,
+            onSelectAll = viewModel::selectAll,
+            onInvert = viewModel::invertSelection
+        )
+    }
+}

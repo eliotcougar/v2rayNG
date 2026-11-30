@@ -144,6 +144,10 @@
             android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.apppicker.TvAppPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
