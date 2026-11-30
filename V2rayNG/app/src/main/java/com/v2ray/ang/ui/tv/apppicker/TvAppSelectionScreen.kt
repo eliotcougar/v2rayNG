@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.tv.apppicker
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,8 +54,10 @@ import com.v2ray.ang.ui.tv.compose.TvEditorSelectionSaver
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.adjacentDpadFocusTarget
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
+import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadPopupHorizontalNavigation
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
+import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
@@ -75,8 +78,15 @@ internal enum class PickerControl {
     }
 }
 
+internal class TvAppMenuAction(@StringRes val label: Int, val run: () -> Unit)
+
+internal class TvAppSelectionHeader(
+    val controls: Map<String, FocusRequester>,
+    val content: @Composable (navigation: @Composable (String) -> Modifier) -> Unit
+)
+
 @Composable
-internal fun TvAppPickerScreen(
+internal fun TvAppSelectionScreen(
     title: String,
     apps: List<AppInfo>,
     loading: Boolean,
@@ -84,8 +94,9 @@ internal fun TvAppPickerScreen(
     onBack: () -> Unit,
     onFilter: (String) -> Unit,
     onToggle: (String) -> Unit,
-    onSelectAll: () -> Unit,
-    onInvert: () -> Unit
+    menuActions: List<TvAppMenuAction>,
+    header: TvAppSelectionHeader? = null,
+    dialogOpen: Boolean = false
 ) {
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val query = rememberTextFieldState()
@@ -102,12 +113,17 @@ internal fun TvAppPickerScreen(
     val appFocus = rememberTvAppListFocus(apps)
     val visibleControls = PickerControl.visible(showSearch, query.text.isNotEmpty())
     val order = visibleControls.map(toolbar::getValue)
-    val moveDown = { appFocus.requestAt(0) }
+    val headerOrder = header?.controls?.values.orEmpty().toList()
+    val headerEntry = headerOrder.firstOrNull()
+    val toolbarEntry = if (showSearch) input else back
+    val moveDown = { headerEntry?.requestFocus() ?: appFocus.requestAt(0) }
     var lastControl by rememberSaveable { mutableStateOf(PickerControl.Back) }
     var lastPackage by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastHeader by rememberSaveable { mutableStateOf<String?>(null) }
+    val restoreHeader = remember { lastHeader }
     val restoreControl = remember { lastControl }
     val restorePackage = remember { lastPackage }
-    var restorePending by remember { mutableStateOf(!editor.isEditing) }
+    var restorePending by remember { mutableStateOf(!editor.isEditing && !dialogOpen) }
 
     fun closeSearch() {
         editor.finishEditing()
@@ -120,7 +136,23 @@ internal fun TvAppPickerScreen(
         if (it.hasFocus) {
             lastControl = control
             lastPackage = null
+            lastHeader = null
         }
+    }
+
+    @Composable
+    fun headerNavigation(key: String): Modifier {
+        val target = requireNotNull(header).controls.getValue(key)
+        return Modifier.onFocusChanged {
+            if (it.isFocused) {
+                lastPackage = null
+                lastHeader = key
+            }
+        }.dpadOrderedFocusNavigation(target, headerOrder, onBeforeFirst = { back.requestFocus() })
+            .dpadVerticalFocusNavigation(
+                onMoveUp = { toolbarEntry.requestFocus() },
+                onMoveDown = { appFocus.requestAt(0); true }
+            )
     }
 
     @Composable
@@ -147,7 +179,8 @@ internal fun TvAppPickerScreen(
             restorePending = false
             if (restorePackage?.let(appFocus::request) != true) {
                 val target = restoreControl.takeIf { it in visibleControls } ?: PickerControl.Back
-                requestFocusWhenReady(toolbar.getValue(target))
+                val mode = restoreHeader?.let { header?.controls?.get(it) }
+                requestFocusWhenReady(mode ?: toolbar.getValue(target), back)
             }
         }
     }
@@ -197,19 +230,24 @@ internal fun TvAppPickerScreen(
                 }
                 val more = toolbar.getValue(PickerControl.More)
                 PickerMenu(controlModifier(PickerControl.More), more,
-                    adjacentDpadFocusTarget(more, order, DpadHorizontalDirection.Previous), onSelectAll, onInvert)
+                    adjacentDpadFocusTarget(more, order, DpadHorizontalDirection.Previous), menuActions)
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }) { innerPadding ->
-        TvAppList(
-            apps, selection, appFocus, back,
-            onMoveAboveList = { (if (showSearch) input else back).requestFocus() },
-            onAppFocused = { lastPackage = it },
-            onToggle = onToggle,
-            modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
+        Column(
+            Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
                 .imePadding().padding(horizontal = 48.dp)
-        )
+        ) {
+            header?.content?.invoke { headerNavigation(it) }
+            TvAppList(
+                apps, selection, appFocus, back,
+                onMoveAboveList = { (headerEntry ?: toolbarEntry).requestFocus() },
+                onAppFocused = { lastPackage = it; lastHeader = null },
+                onToggle = onToggle,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -218,8 +256,7 @@ private fun PickerMenu(
     modifier: Modifier,
     more: FocusRequester,
     previous: FocusRequester?,
-    onSelectAll: () -> Unit,
-    onInvert: () -> Unit
+    actions: List<TvAppMenuAction>
 ) {
     var open by remember { mutableStateOf(false) }
     var returnTo by remember { mutableStateOf<FocusRequester?>(null) }
@@ -240,16 +277,14 @@ private fun PickerMenu(
             expanded = open, onDismissRequest = { close() },
             modifier = Modifier.dpadPopupHorizontalNavigation(onMovePrevious = { close(previous ?: more) }, onMoveNext = { close() })
         ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_item_select_all)) },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).dpadFocusOutline(first),
-                onClick = { close(); onSelectAll() }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_item_invert_selection)) },
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).dpadFocusOutline(),
-                onClick = { close(); onInvert() }
-            )
+            actions.forEachIndexed { index, action ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(action.label)) },
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        .dpadFocusOutline(first.takeIf { index == 0 }),
+                    onClick = { close(); action.run() }
+                )
+            }
             LaunchedEffect(Unit) { requestFocusWhenReady(first) }
         }
     }

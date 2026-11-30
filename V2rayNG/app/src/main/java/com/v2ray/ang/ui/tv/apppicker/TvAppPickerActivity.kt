@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
@@ -44,7 +45,13 @@ class TvAppPickerActivity : BaseComponentActivity() {
         val apps by viewModel.displayedApps.collectAsStateWithLifecycle()
         val loading by viewModel.isLoading.collectAsStateWithLifecycle()
         val selection by viewModel.selectedPackages.collectAsStateWithLifecycle()
-        TvAppPickerScreen(
+        val menu = remember {
+            listOf(
+                TvAppMenuAction(R.string.menu_item_select_all, viewModel::selectAll),
+                TvAppMenuAction(R.string.menu_item_invert_selection, viewModel::invertSelection)
+            )
+        }
+        TvAppSelectionScreen(
             title = intent.getStringExtra(EXTRA_PICKER_TITLE) ?: getString(R.string.per_app_proxy_settings),
             apps = apps,
             loading = loading,
@@ -52,8 +59,7 @@ class TvAppPickerActivity : BaseComponentActivity() {
             onBack = ::finish,
             onFilter = viewModel::filterApps,
             onToggle = viewModel::toggleApp,
-            onSelectAll = viewModel::selectAll,
-            onInvert = viewModel::invertSelection
+            menuActions = menu
         )
     }
 }
