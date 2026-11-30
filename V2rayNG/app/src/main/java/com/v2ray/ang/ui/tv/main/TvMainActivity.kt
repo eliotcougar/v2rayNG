@@ -1,28 +1,55 @@
 package com.v2ray.ang.ui.tv.main
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
+import com.v2ray.ang.ui.tv.server.TvCustomEditorActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.vm.MainViewModel
 import kotlin.math.roundToInt
 
 /** Owns only the TV presentation; activity results and actions are shared with the phone. */
 class TvMainActivity : MainActivity() {
+    private val customEditorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val action = data.getStringExtra(ProfileEditorResult.EXTRA_ACTION)
+        if (action != ProfileEditorResult.ACTION_SAVED && action != ProfileEditorResult.ACTION_DELETED) return@registerForActivityResult
+        val selectedProfileSaved = action == ProfileEditorResult.ACTION_SAVED &&
+                data.getStringExtra(ProfileEditorResult.EXTRA_GUID) == mainViewModel.uiState.value.selectedGuid
+        mainViewModel.onAction(MainAction.RefreshGroups)
+        if (selectedProfileSaved || data.getBooleanExtra(ProfileEditorResult.EXTRA_RESTART_SERVICE, false)) {
+            LauncherManager.restartService(this)
+        }
+    }
+
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     override fun MainContent(mainViewModel: MainViewModel, onAction: (MainAction) -> Unit, onNavigate: (MainDestination) -> Unit) {
         val platform = LocalBringIntoViewSpec.current
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
-            TvMainScreen(mainViewModel, onAction) { destination ->
+            TvMainScreen(mainViewModel, { action ->
+                if (action is MainAction.EditServer &&
+                    (action.profile.configType == EConfigType.CUSTOM || action.profile.configType == EConfigType.CUSTOM_OUTBOUND)
+                ) {
+                    customEditorLauncher.launch(Intent(this, TvCustomEditorActivity::class.java).apply {
+                        putExtra("guid", action.guid)
+                        putExtra("isRunning", mainViewModel.uiState.value.isRunning)
+                    })
+                } else onAction(action)
+            }) { destination ->
                 if (destination == MainDestination.Settings) startActivity(Intent(this, TvSettingsActivity::class.java))
                 else onNavigate(destination)
             }

@@ -25,6 +25,7 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
@@ -305,6 +306,31 @@ object MmkvManager {
 
         return key
     }
+
+    /** Edits an existing custom profile without republishing its group index or selection. */
+    internal fun updateCustomServer(guid: String, type: EConfigType, raw: String, update: (ProfileItem) -> Unit): Boolean =
+        withProfileIndexLock {
+            val previousProfile = profileFullStorage.decodeString(guid) ?: return@withProfileIndexLock false
+            val config = JsonUtil.fromJson(previousProfile, ProfileItem::class.java) ?: return@withProfileIndexLock false
+            if (config.configType != type || (type != EConfigType.CUSTOM && type != EConfigType.CUSTOM_OUTBOUND)) return@withProfileIndexLock false
+            val previousRaw = serverRawStorage.decodeString(guid)
+            update(config)
+            val nextProfile = JsonUtil.toJson(config)
+            try {
+                requireStorageWrite(serverRawStorage.encode(guid, raw), "Failed to update raw profile payload")
+                requireStorageWrite(profileFullStorage.encode(guid, nextProfile), "Failed to update profile payload")
+            } catch (error: Exception) {
+                runCatching {
+                    if (previousRaw == null) serverRawStorage.remove(guid)
+                    else requireStorageWrite(serverRawStorage.encode(guid, previousRaw), "Failed to restore raw profile payload")
+                }.onFailure(error::addSuppressed)
+                runCatching {
+                    requireStorageWrite(profileFullStorage.encode(guid, previousProfile), "Failed to restore profile payload")
+                }.onFailure(error::addSuppressed)
+                throw error
+            }
+            true
+        }
 
     /**
      * Saves a profile batch before publishing its group index and removing replaced payloads.
