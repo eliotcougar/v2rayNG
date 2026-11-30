@@ -563,6 +563,7 @@
     <string name="acc_share_log">Share log</string>
     <string name="acc_remove">Remove proxy chain member</string>
     <string name="acc_add_member">Add proxy chain member</string>
+    <string name="tv_add_chain_member">Add proxy chain member</string>
     <string name="acc_start_scanner">Start QR scanner</string>
     <string name="acc_stop_scanner">Stop QR scanner</string>
     <string name="acc_turn_torch_on">Turn flashlight on</string>

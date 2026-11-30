@@ -561,6 +561,7 @@
     <string name="acc_share_log">Chia sẻ nhật ký</string>
     <string name="acc_remove">Xóa thành viên khỏi chuỗi proxy</string>
     <string name="acc_add_member">Thêm thành viên vào chuỗi proxy</string>
+    <string name="tv_add_chain_member">Thêm thành viên vào chuỗi proxy</string>
     <string name="acc_start_scanner">Khởi động trình quét mã QR</string>
     <string name="acc_stop_scanner">Dừng trình quét mã QR</string>
     <string name="acc_turn_torch_on">Bật đèn pin</string>

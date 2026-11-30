@@ -563,6 +563,7 @@
     <string name="acc_share_log">اشتراک‌گذاری گزارش</string>
     <string name="acc_remove">حذف عضو زنجیره پروکسی</string>
     <string name="acc_add_member">افزودن عضو زنجیره پروکسی</string>
+    <string name="tv_add_chain_member">افزودن عضو زنجیره پروکسی</string>
     <string name="acc_start_scanner">شروع اسکنر QR</string>
     <string name="acc_stop_scanner">توقف اسکنر QR</string>
     <string name="acc_turn_torch_on">روشن کردن چراغ‌قوه</string>

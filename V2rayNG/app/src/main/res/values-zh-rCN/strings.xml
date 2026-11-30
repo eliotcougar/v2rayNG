@@ -561,6 +561,7 @@
     <string name="acc_share_log">分享日志</string>
     <string name="acc_remove">移除代理链成员</string>
     <string name="acc_add_member">添加代理链成员</string>
+    <string name="tv_add_chain_member">添加代理链成员</string>
     <string name="acc_start_scanner">启动二维码扫描器</string>
     <string name="acc_stop_scanner">停止二维码扫描器</string>
     <string name="acc_turn_torch_on">打开手电筒</string>

@@ -564,6 +564,7 @@
     <string name="acc_share_log">Jurnalı paylaş</string>
     <string name="acc_remove">Proksi zənciri üzvünü çıxar</string>
     <string name="acc_add_member">Proksi zənciri üzvü əlavə et</string>
+    <string name="tv_add_chain_member">Proksi zənciri üzvü əlavə et</string>
     <string name="acc_start_scanner">QR skaneri başlat</string>
     <string name="acc_stop_scanner">QR skaneri dayandır</string>
     <string name="acc_turn_torch_on">Fənəri yandır</string>

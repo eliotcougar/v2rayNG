@@ -563,6 +563,7 @@
     <string name="acc_share_log">یک رسۊوی گوزارش</string>
     <string name="acc_remove">پاک کردن عوزو زنجیره پروکسی</string>
     <string name="acc_add_member">ٱووردن عوزو زنجیره پروکسی</string>
+    <string name="tv_add_chain_member">ٱووردن عوزو زنجیره پروکسی</string>
     <string name="acc_start_scanner">ره وستن اسکنر QR</string>
     <string name="acc_stop_scanner">واڌاشتن اسکنر QR</string>
     <string name="acc_turn_torch_on">رۊشن کردن لیت</string>
