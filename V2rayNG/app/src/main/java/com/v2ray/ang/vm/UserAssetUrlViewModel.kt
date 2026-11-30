@@ -9,14 +9,31 @@ import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
 class UserAssetUrlViewModel(application: Application) : BaseViewModel(application) {
 
+    private val _initialAsset = MutableStateFlow<AssetUrlItem?>(null)
+    internal val initialAsset = _initialAsset.asStateFlow()
+    private var initialLoadStarted = false
+
     sealed interface UserAssetUrlViewModelEvent : ViewModelEvent {
         object SaveSuccess : UserAssetUrlViewModelEvent
         object DeleteSuccess : UserAssetUrlViewModelEvent
+    }
+
+    internal fun loadInitialAsset(editAssetId: String, scannedUrl: String?) {
+        if (initialLoadStarted) return
+        initialLoadStarted = true
+        viewModelScope.launch(Dispatchers.IO) {
+            _initialAsset.value = MmkvManager.decodeAsset(editAssetId)
+                ?: scannedUrl?.let { AssetUrlItem(remarks = File(it).name, url = it) }
+                ?: AssetUrlItem()
+        }
     }
 
     fun saveAssetUrl(editAssetId: String, remarks: String, url: String, extDir: File) {
