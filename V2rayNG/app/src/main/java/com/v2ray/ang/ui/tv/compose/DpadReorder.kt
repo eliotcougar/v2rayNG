@@ -365,7 +365,8 @@ private class LongPressTimer(var job: Job? = null)
 @Composable
 internal fun Modifier.dpadLongPressToMove(
     item: DpadReorderItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    enabled: Boolean = true
 ): Modifier {
     val coroutineScope = rememberCoroutineScope()
     val repeatReleaseGuardMillis = remember {
@@ -405,7 +406,8 @@ internal fun Modifier.dpadLongPressToMove(
         }
     }
 
-    val movementModifier = pointerInput(item.state, item.key, item.index, onClick) {
+    val movementModifier = pointerInput(item.state, item.key, item.index, onClick, enabled) {
+        if (!enabled) return@pointerInput
         detectTapGestures(
             onTap = {
                 handleActivation(item.state.onPointerClick(item.key))
@@ -416,13 +418,15 @@ internal fun Modifier.dpadLongPressToMove(
         )
     }
         .semantics {
-            semanticsOnClick {
-                handleActivation(item.state.onPointerClick(item.key))
-                true
-            }
-            semanticsOnLongClick {
-                handleActivation(item.state.onPointerLongPress(item.key, item.index))
-                true
+            if (enabled) {
+                semanticsOnClick {
+                    handleActivation(item.state.onPointerClick(item.key))
+                    true
+                }
+                semanticsOnLongClick {
+                    handleActivation(item.state.onPointerLongPress(item.key, item.index))
+                    true
+                }
             }
         }
         .onFocusChanged {
@@ -434,7 +438,7 @@ internal fun Modifier.dpadLongPressToMove(
             }
         }
         .onPreviewKeyEvent { event ->
-            if (!isItemFocused) return@onPreviewKeyEvent false
+            if (!enabled || !isItemFocused) return@onPreviewKeyEvent false
 
             val isActivationKey = event.key.isDpadActivationKey()
             if (suppressedKeyUp == event.key) {
