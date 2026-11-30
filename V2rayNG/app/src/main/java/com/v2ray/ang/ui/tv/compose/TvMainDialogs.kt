@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,10 +127,12 @@ internal fun <T> TvActionDialog(
     options: List<T>,
     optionText: @Composable (T) -> String,
     onSelected: (T) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    selectedIndex: Int? = null
 ) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(first) { if (options.isNotEmpty()) requestFocusWhenReady(first) }
+    val initialFocus = remember { FocusRequester() }
+    val focusIndex = selectedIndex?.takeIf { it in options.indices } ?: 0
+    LaunchedEffect(focusIndex, options.size) { if (options.isNotEmpty()) requestFocusWhenReady(initialFocus) }
     AlertDialog(
         onDismissRequest = onDismiss,
         text = {
@@ -138,11 +142,15 @@ internal fun <T> TvActionDialog(
             ) {
                 items(options.size) { index ->
                     val option = options[index]
+                    val checked = index == selectedIndex
                     TvDialogButton(
                         text = optionText(option),
                         onClick = { onSelected(option) },
-                        modifier = Modifier.fillMaxWidth(),
-                        focusRequester = first.takeIf { index == 0 }
+                        modifier = Modifier.fillMaxWidth().then(
+                            if (checked) Modifier.semantics { selected = true } else Modifier
+                        ),
+                        icon = if (checked) ({ Icon(painterResource(R.drawable.ic_fab_check), null, Modifier.size(24.dp)) }) else null,
+                        focusRequester = initialFocus.takeIf { index == focusIndex }
                     )
                 }
             }

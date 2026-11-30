@@ -1,6 +1,8 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -12,6 +14,8 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 internal data class AssetFileMetadata(val length: Long, val lastModified: Long)
 
@@ -70,18 +75,64 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         }.also { reloadJob = it }
     }
 
-    fun initAssets(extDir: File) {
-        viewModelScope.launch(Dispatchers.Default) {
-            SettingsManager.initAssets(app, app.assets)
-            reload(_geoFilesSource.value, extDir)
-        }
-    }
-
-    fun removeAsset(guid: String, name: String, extDir: File) {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun removeAsset(guid: String, name: String, extDir: File): Job = viewModelScope.launch {
+        withContext(Dispatchers.IO) {
             extDir.listFiles()?.find { it.name == name }?.delete()
             MmkvManager.removeAssetUrl(guid)
-            initAssets(extDir)
+            SettingsManager.initAssets(app, app.assets)
+        }
+        reload(extDir).join()
+    }
+
+    fun importLocalAsset(uri: Uri, extDir: File) {
+        if (isLoading.value) return
+        launchLoading {
+            val error = withContext(Dispatchers.IO) {
+                try {
+                    val resolver = app.contentResolver
+                    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    } ?: return@withContext R.string.toast_asset_copy_failed
+                    if (!isLocalAssetFileName(name)) return@withContext R.string.toast_asset_copy_failed
+                    if (MmkvManager.decodeAssetUrls().any { it.assetUrl.remarks == name }) {
+                        return@withContext R.string.msg_remark_is_duplicate
+                    }
+
+                    val temp = File.createTempFile("asset-", ".tmp", extDir)
+                    try {
+                        val input = resolver.openInputStream(uri) ?: throw IOException("No asset input stream")
+                        input.use { stream -> temp.outputStream().use { stream.copyTo(it) } }
+                        ensureActive()
+
+                        val id = Utils.getUuid()
+                        val item = AssetUrlItem(name, "file")
+                        var installed = false
+                        try {
+                            MmkvManager.encodeAsset(id, item)
+                            installed = MmkvManager.decodeAsset(id) == item && replaceAssetFile(temp, extDir.resolve(name))
+                            if (!installed) throw IOException("Unable to install local asset")
+                        } finally {
+                            if (!installed) MmkvManager.removeAssetUrl(id)
+                        }
+                    } finally {
+                        temp.delete()
+                    }
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to import local asset", e)
+                    R.string.toast_asset_copy_failed
+                }
+            }
+            if (error == null) {
+                reload(extDir).join()
+                toastSuccess(R.string.toast_success)
+            } else if (error == R.string.msg_remark_is_duplicate) {
+                toast(error)
+            } else {
+                toastError(error)
+            }
         }
     }
 
@@ -225,3 +276,6 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         val failedAssets: List<String>
     )
 }
+
+internal fun isLocalAssetFileName(name: String): Boolean =
+    name.isNotBlank() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == '\u0000' }
