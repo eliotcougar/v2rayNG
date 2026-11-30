@@ -146,8 +146,9 @@ internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester, res
                     state.imeWasVisible = true
                     repeat(TvImeLayoutSettlingFrames) { withFrameNanos { } }
                     state.bringEditorAboveIme(imeBottomClearancePx)
+                } else {
+                    keyboardController?.show()
                 }
-                keyboardController?.show()
             }
             TvTextFieldRecoveryAction.RequestEditorFocus -> state.editorFocusRequester.requestFocus()
             TvTextFieldRecoveryAction.None -> Unit
