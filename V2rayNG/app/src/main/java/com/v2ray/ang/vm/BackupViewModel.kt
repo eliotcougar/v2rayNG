@@ -12,6 +12,7 @@ import com.v2ray.ang.handler.WebDavManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +33,11 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun saveWebDavConfig(config: WebDavConfig) {
-        MmkvManager.encodeWebDavConfig(config)
-        _webDavConfig.value = config
-        toastSuccess(R.string.toast_success)
+        launchLoading {
+            withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
+            _webDavConfig.value = config
+            toastSuccess(R.string.toast_success)
+        }
     }
 
     fun cleanupProfileStorage() {
@@ -166,7 +169,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 LogUtil.e(AppConfig.TAG, "WebDAV backup error", e)
                 toastError(R.string.toast_failure)
             } finally {
-                tempFile?.delete()
+                withContext(NonCancellable + Dispatchers.IO) { tempFile?.delete() }
             }
         }
     }
@@ -199,12 +202,12 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 LogUtil.e(AppConfig.TAG, "WebDAV download error", e)
                 toastError(R.string.toast_failure)
             } finally {
-                target?.delete()
+                withContext(NonCancellable + Dispatchers.IO) { target?.delete() }
             }
         }
     }
 
-    private fun backupConfigurationToCache(cacheDir: File, appName: String): Pair<Boolean, String> {
+    private suspend fun backupConfigurationToCache(cacheDir: File, appName: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         val dateFormatted = SimpleDateFormat(
             "yyyy-MM-dd-HH-mm-ss",
             Locale.getDefault()
@@ -215,10 +218,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
 
         val count = MMKV.backupAllToDirectory(backupDir)
         if (count <= 0) {
-            return Pair(false, "")
+            return@withContext Pair(false, "")
         }
 
-        return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
+        if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
             Pair(true, outputZipFilePath)
         } else {
             Pair(false, "")

@@ -68,7 +68,7 @@ internal fun TvDeleteConfirmDialog(
 }
 
 @Composable
-private fun TvDialogButton(
+internal fun TvDialogButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -125,12 +125,14 @@ internal fun <T> TvActionDialog(
     options: List<T>,
     optionText: @Composable (T) -> String,
     onSelected: (T) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String? = null
 ) {
     val first = remember { FocusRequester() }
     LaunchedEffect(first) { if (options.isNotEmpty()) requestFocusWhenReady(first) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        title = title?.let { { Text(it) } },
         text = {
             LazyColumn(
                 modifier = Modifier.dpadPopupHorizontalNavigation(onMovePrevious = onDismiss),
