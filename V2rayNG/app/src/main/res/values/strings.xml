@@ -594,4 +594,8 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <string name="action_start_scan">Start scan</string>
+    <string name="action_stop_scan">Stop scan</string>
+    <string name="action_torch">Torch</string>
+    <string name="action_select_image">Select image</string>
 </resources>
