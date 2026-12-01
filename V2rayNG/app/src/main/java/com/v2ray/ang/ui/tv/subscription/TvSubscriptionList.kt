@@ -102,6 +102,7 @@ internal fun TvSubscriptionList(
 
     var focusedControl by rememberSaveable { mutableStateOf(SubscriptionControl.Back) }
     var focusedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorNeighbor by rememberSaveable { mutableStateOf<String?>(null) }
     var dialog by rememberSaveable { mutableStateOf<SubscriptionControl?>(null) }
     var restoreOnReturn by remember { mutableStateOf(true) }
     var removing by remember { mutableStateOf(false) }
@@ -125,6 +126,7 @@ internal fun TvSubscriptionList(
         dialog = control
     }
     fun edit(control: SubscriptionControl, id: String? = null) {
+        editorNeighbor = id?.let { focusAfterRemoval(ids, it) }
         rememberOrigin(control, id)
         onOpenEditor(id)
     }
@@ -132,8 +134,9 @@ internal fun TvSubscriptionList(
     LaunchedEffect(ready, windowFocused, dialog, bitmap, removing) {
         if (!restoreOnReturn || !ready || !windowFocused || dialog != null || bitmap != null || removing) return@LaunchedEffect
         inputMode.requestInputMode(InputMode.Keyboard)
-        val target = targetFor(focusedId, focusedControl)
+        val target = targetFor(focusedId, focusedControl) ?: targetFor(editorNeighbor, SubscriptionControl.Group)
         if (target == null || !requestRow(target)) requestFocusWhenReady(toolbar[focusedControl] ?: back)
+        editorNeighbor = null
         restoreOnReturn = false
     }
 
