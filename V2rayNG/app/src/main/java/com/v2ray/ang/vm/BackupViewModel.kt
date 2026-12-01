@@ -237,9 +237,13 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 }
 
                 val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                if (count <= 0) return@withContext false
+
+                // Backup and Restore can stay open after MMKV replaces its cached settings.
+                _webDavConfig.value = MmkvManager.decodeWebDavConfig()
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
-                count > 0
+                true
             } finally {
                 backupDir.deleteRecursively()
             }
