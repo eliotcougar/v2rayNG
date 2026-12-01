@@ -595,4 +595,8 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+    <string name="action_start_scan">Skaneri başlat</string>
+    <string name="action_stop_scan">Skaneri dayandır</string>
+    <string name="action_torch">Fənər</string>
+    <string name="action_select_image">Şəkil seç</string>
 </resources>

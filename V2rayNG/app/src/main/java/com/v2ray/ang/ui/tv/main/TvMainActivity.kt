@@ -10,19 +10,26 @@ import androidx.compose.runtime.remember
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.tv.scanner.TvQrScanContract
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.vm.MainViewModel
 import kotlin.math.roundToInt
 
 /** Owns only the TV presentation; activity results and actions are shared with the phone. */
 class TvMainActivity : MainActivity() {
+    private val qrScanner = registerForActivityResult(TvQrScanContract()) { text ->
+        if (text != null) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
+    }
+
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     override fun MainContent(mainViewModel: MainViewModel, onAction: (MainAction) -> Unit, onNavigate: (MainDestination) -> Unit) {
         val platform = LocalBringIntoViewSpec.current
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
-            TvMainScreen(mainViewModel, onAction) { destination ->
+            TvMainScreen(mainViewModel, { action ->
+                if (action == MainAction.ImportQRcode) qrScanner.launch(Unit) else onAction(action)
+            }) { destination ->
                 if (destination == MainDestination.Settings) startActivity(Intent(this, TvSettingsActivity::class.java))
                 else onNavigate(destination)
             }

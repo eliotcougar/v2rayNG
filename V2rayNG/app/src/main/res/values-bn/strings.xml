@@ -593,4 +593,8 @@
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
+    <string name="action_start_scan">স্ক্যান শুরু করুন</string>
+    <string name="action_stop_scan">স্ক্যান বন্ধ করুন</string>
+    <string name="action_torch">ফ্ল্যাশলাইট</string>
+    <string name="action_select_image">ছবি নির্বাচন করুন</string>
 </resources>
