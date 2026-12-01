@@ -2,6 +2,9 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -10,15 +13,18 @@ import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.server.ServerUiState
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Shared ViewModel for all Server/Profile editing UIs under com.v2ray.ang.ui.mobile.server.
- * Encapsulates server configuration loading, validation, saving, deletion, and CA256 cert fetching.
+ * Loads, validates, saves, and deletes outbound profiles, and fetches CA256 fingerprints.
  */
 class ServerViewModel(application: Application) : BaseViewModel(application) {
+    internal data class OutboundSaved(val guid: String, val restartService: Boolean) : ViewModelEvent
+    internal data class OutboundDeleted(val guid: String) : ViewModelEvent
 
     fun loadConfig(editGuid: String, serverConfigType: EConfigType): ProfileItem {
         val existingConfig = MmkvManager.decodeServerConfig(editGuid)
@@ -78,28 +84,78 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         validateProtocolConfig: (ProfileItem) -> Boolean = { true },
         onSaved: (String, Boolean) -> Unit
     ): Boolean {
-        if (!validateBasicConfig(state)) return false
-        val config = state.toProfileItem(initialConfig)
-        if (!validateCommonConfig(state, config)) return false
-        if (!validateProtocolConfig(config)) return false
-
-        config.description = AngConfigManager.generateDescription(config)
-        if (config.subscriptionId.isEmpty() && !subscriptionId.isNullOrEmpty()) {
-            config.subscriptionId = subscriptionId
-        }
-        val savedGuid = MmkvManager.encodeServerConfig(editGuid, config)
+        val config = validatedConfig(state, initialConfig, validateProtocolConfig) ?: return false
+        val savedGuid = storeProfile(editGuid, subscriptionId, config)
         toastSuccess(R.string.toast_success)
         onSaved(savedGuid, isRunning)
         return true
     }
 
     fun deleteServer(guid: String, onDeleted: (String) -> Unit): Boolean {
-        if (guid.isEmpty() || guid == MmkvManager.getSelectServer()) {
+        if (!removeProfile(guid)) {
             toast(R.string.toast_action_not_allowed)
             return false
         }
-        MmkvManager.removeServer(guid)
         onDeleted(guid)
+        return true
+    }
+
+    internal fun saveOutbound(
+        editGuid: String, isRunning: Boolean, subscriptionId: String?, state: ServerUiState, initialConfig: ProfileItem
+    ): Boolean {
+        if (_isLoading.value) return true
+        state.isPasswordError = false
+        val config = validatedConfig(state, initialConfig) { profile ->
+            val error = normalizeOutboundProtocol(profile)
+            if (error != null) toast(error)
+            error == null
+        } ?: return false
+        editOutbound("save", editGuid) {
+            val saved = withContext(Dispatchers.IO) { storeProfile(editGuid, subscriptionId, config) }
+            toastSuccess(R.string.toast_success)
+            _viewModelEvent.send(OutboundSaved(saved, isRunning))
+        }
+        return true
+    }
+
+    internal fun deleteOutbound(guid: String) = editOutbound("delete", guid) {
+        if (withContext(Dispatchers.IO) { removeProfile(guid) }) {
+            _viewModelEvent.send(OutboundDeleted(guid))
+        } else {
+            toast(R.string.toast_action_not_allowed)
+        }
+    }
+
+    private fun editOutbound(operation: String, guid: String, action: suspend () -> Unit) {
+        if (_isLoading.value) return
+        launchLoading {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(message = "Outbound editor: $operation failed for profile $guid", throwable = e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
+
+    private fun validatedConfig(
+        state: ServerUiState, initial: ProfileItem, validateProtocol: (ProfileItem) -> Boolean
+    ): ProfileItem? {
+        if (!validateBasicConfig(state)) return null
+        return state.toProfileItem(initial).takeIf { validateCommonConfig(state, it) && validateProtocol(it) }
+    }
+
+    private fun storeProfile(guid: String, subscriptionId: String?, config: ProfileItem): String {
+        config.description = AngConfigManager.generateDescription(config)
+        if (config.subscriptionId.isEmpty() && !subscriptionId.isNullOrEmpty()) config.subscriptionId = subscriptionId
+        return MmkvManager.encodeServerConfig(guid, config)
+    }
+
+    private fun removeProfile(guid: String): Boolean {
+        if (guid.isEmpty() || guid == MmkvManager.getSelectServer()) return false
+        MmkvManager.removeServer(guid)
         return true
     }
 
@@ -130,4 +186,31 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             }
         }
     }
+}
+
+/** Match the protocol rules used by the existing editors without depending on their UI. */
+internal fun normalizeOutboundProtocol(profile: ProfileItem): Int? {
+    when (profile.configType) {
+        EConfigType.HYSTERIA2 -> if (profile.security.isNullOrBlank()) profile.security = AppConfig.TLS
+        EConfigType.MASQUE -> {
+            val headers = profile.headers
+            if (!headers.isNullOrBlank()) {
+                val entries = try {
+                    JsonUtil.fromJson(headers, JsonObject::class.java)?.entrySet()
+                } catch (_: JsonParseException) {
+                    null
+                }
+                if (entries == null || entries.any { !it.value.isJsonPrimitive || !it.value.asJsonPrimitive.isString }) {
+                    return R.string.sub_setting_request_headers
+                }
+            }
+            val alpn = profile.alpn.orEmpty().trim().ifEmpty { "h3" }
+            if (alpn != "h2" && alpn != "h3") return R.string.server_lab_stream_alpn
+            profile.security = AppConfig.TLS
+            profile.insecure = false
+            profile.alpn = alpn
+        }
+        else -> Unit
+    }
+    return null
 }
