@@ -22,7 +22,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.ui.mobile.ScannerUiState
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.vm.ScannerViewModel
@@ -68,10 +67,10 @@ class TvScannerActivity : BaseComponentActivity() {
         // Don't restore focus to the image fallback while camera detection is still pending.
         val detectedCamera by produceState<Boolean?>(null) { value = withContext(Dispatchers.IO) { hasConnectedCamera() } }
         val hasCamera = detectedCamera ?: return
-        val scanState by viewModel.scanState.collectAsStateWithLifecycle()
+        val scanning by viewModel.isScanning.collectAsStateWithLifecycle()
         TvScannerScreen(
             hasCamera = hasCamera,
-            scanning = hasCamera && scanState == ScannerUiState.ACTIVE,
+            scanning = hasCamera && scanning,
             onBack = ::finish,
             onStart = ::startCameraScan,
             onStop = viewModel::stopScan,
