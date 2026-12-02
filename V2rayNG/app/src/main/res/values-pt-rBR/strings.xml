@@ -610,6 +610,12 @@
     <string name="acc_delete_asset_named">Excluir %1$s</string>
     <string name="acc_settings_group_expanded">%1$s. Grupo expandido</string>
     <string name="acc_settings_group_collapsed">%1$s. Grupo recolhido</string>
+    <string name="acc_app_checked">Marcado</string>
+    <string name="acc_app_not_checked">Desmarcado</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">roteado diretamente</string>
+    <string name="acc_app_routed_through">roteado pelo aplicativo</string>
+    <string name="acc_per_app_routing_disabled">o roteamento por aplicativo está desativado</string>
     <string name="acc_toggle_on">Ativado</string>
     <string name="acc_toggle_off">Desativado</string>
 </resources>
