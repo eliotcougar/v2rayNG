@@ -25,11 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -50,7 +48,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -63,16 +60,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.isDpadActivationKey
+import com.v2ray.ang.ui.tv.compose.ImeHandoff
+import com.v2ray.ang.ui.tv.compose.TvEditorSelectionSaver
+import com.v2ray.ang.ui.tv.compose.restoreTvImeSelection
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 
 private enum class JsonMode { Browse, Cursor, Keyboard }
-internal data class ImeHandoff(val text: String, val selection: TextRange)
-
-internal val TvEditorSelectionSaver = listSaver<TextRange, Int>({ listOf(it.start, it.end) }, { TextRange(it[0], it[1]) })
-
 @Composable
 internal fun TvCustomJsonEditor(
     state: TextFieldState, requester: FocusRequester, back: FocusRequester, remarks: FocusRequester,
@@ -161,18 +157,6 @@ internal fun TvCustomJsonEditor(
         }
     Box(modifier.fillMaxWidth().then(browse).padding(vertical = 4.dp)) {
         TvJsonDocument(state, editor, active, mode == JsonMode.Keyboard)
-    }
-}
-
-internal suspend fun restoreTvImeSelection(state: TextFieldState, handoff: () -> ImeHandoff?) {
-    // Gboard TV and Android 11 Leanback IME may rewrite selection during input
-    // attachment. Wait for layout to settle, then restore once if nothing was typed.
-    // Remove this correction when supported keyboards honor initial selection.
-    repeat(3) { withFrameNanos { } }
-    handoff()?.let { before ->
-        if (state.text.contentEquals(before.text) && state.selection != before.selection) {
-            state.edit { selection = before.selection }
-        }
     }
 }
 
