@@ -537,7 +537,10 @@
     <string name="acc_add_asset">Adicionar fonte de recurso</string>
     <string name="acc_download_file">Baixar arquivos de recurso</string>
     <string name="acc_qr_code">QR code</string>
-    <string name="acc_copy_log">Copiar log</string>
+    <string name="acc_copy_log">Copiar log para a área de transferência</string>
+    <string name="acc_connect">Conectar</string>
+    <string name="acc_disconnect">Desconectar</string>
+    <string name="acc_clear_search">Limpar pesquisa</string>
     <string name="acc_clear_log">Limpar log</string>
     <string name="acc_add_rule">Adicionar regra de roteamento</string>
     <string name="acc_start">Iniciar serviço</string>

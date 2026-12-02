@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.accessibilityClickLabel
 import com.v2ray.ang.ui.mobile.compose.colorFabActive
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
 import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
@@ -152,6 +153,7 @@ fun MainBottomBar(
                         )
                     }
                 }
+                val serviceActionLabel = stringResource(if (isRunning) R.string.acc_disconnect else R.string.acc_connect)
                 FloatingActionButton(
                     onClick = {
                         if (!isRunning) {
@@ -167,7 +169,8 @@ fun MainBottomBar(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
-                        .size(KNOB_SIZE),
+                        .size(KNOB_SIZE)
+                        .accessibilityClickLabel(serviceActionLabel),
                     shape = CircleShape,
                     containerColor = if (isRunning) colorFabActive
                     else if (isDarkTheme) colorFabInactiveDark
