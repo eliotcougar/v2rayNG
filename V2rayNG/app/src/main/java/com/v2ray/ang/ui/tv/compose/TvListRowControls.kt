@@ -17,14 +17,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 @Composable
 internal fun Modifier.tvListRowDecoration(focused: Boolean, moving: Boolean): Modifier {
@@ -45,8 +49,22 @@ internal fun TvListRowSwitch(label: String, checked: Boolean, onChange: (Boolean
             .toggleable(checked, role = Role.Switch, onValueChange = onChange).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Switch(checked, onCheckedChange = null, modifier = Modifier.scale(0.65f).clearAndSetSemantics {})
+        Switch(checked, onCheckedChange = null, modifier = compactSwitch.clearAndSetSemantics {})
         if (focused) Text(label, Modifier.padding(start = 8.dp).clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+// Reserve only the visible track's width so the focused pill has even padding.
+private val compactSwitch = Modifier.layout { measurable, constraints ->
+    val track = measurable.measure(Constraints())
+    val scale = 0.65f
+    val width = constraints.constrainWidth((track.width * scale).roundToInt())
+    val height = constraints.constrainHeight((track.height * scale).roundToInt())
+    layout(width, height) {
+        track.placeRelativeWithLayer((width - track.width) / 2, (height - track.height) / 2) {
+            scaleX = scale
+            scaleY = scale
+        }
     }
 }
 

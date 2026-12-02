@@ -11,7 +11,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.tv.compose.TvDialogButton
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
@@ -45,7 +45,6 @@ internal fun TvSubscriptionUpdateDialog(
     @Composable
     fun dialogButton(target: FocusRequester) = Modifier.dpadOrderedFocusNavigation(target, buttons)
         .dpadVerticalFocusNavigation({ rows.getValue(activeRows.last()).requestFocus() }, { true })
-        .dpadFocusOutline(target, cornerRadius = 24.dp)
 
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.title_sub_update)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -75,8 +74,8 @@ internal fun TvSubscriptionUpdateDialog(
             }
         }
     }, confirmButton = {
-        TextButton(onConfirm, dialogButton(ok)) { Text(stringResource(R.string.action_ok)) }
+        TvDialogButton(stringResource(R.string.action_ok), onConfirm, dialogButton(ok), focusRequester = ok)
     }, dismissButton = {
-        TextButton(onDismiss, dialogButton(cancel)) { Text(stringResource(R.string.action_cancel)) }
+        TvDialogButton(stringResource(R.string.action_cancel), onDismiss, dialogButton(cancel), focusRequester = cancel)
     })
 }
