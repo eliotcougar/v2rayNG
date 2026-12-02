@@ -65,7 +65,7 @@ jobs:
         cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
 
     - name: Setup Java
-      uses: actions/setup-java@v6.3.0
+      uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
         java-version: '21'
@@ -77,19 +77,9 @@ jobs:
         cache-dependency-path: AndroidLibXrayLite/go.sum
 
     - name: Build pinned AndroidLibXrayLite
-      working-directory: AndroidLibXrayLite
       env:
         ANDROID_NDK_HOME: ${{ env.NDK_HOME }}
-      run: |
-        mkdir -p assets data ../V2rayNG/app/libs
-        bash gen_assets.sh download
-        cp -v data/*.dat assets/
-        MOBILE_VERSION=$(go list -m -f '{{.Version}}' golang.org/x/mobile)
-        go install golang.org/x/mobile/cmd/gomobile@"$MOBILE_VERSION" \
-          golang.org/x/mobile/cmd/gobind@"$MOBILE_VERSION"
-        gomobile init
-        gomobile bind -v -androidapi 24 -o ../V2rayNG/app/libs/libv2ray.aar \
-          -trimpath -ldflags='-s -w -buildid= -checklinkname=0' ./
+      run: bash .github/scripts/build-libv2ray.sh
 
     - name: Decode Keystore
       uses: timheuer/base64-to-file@v2.0.0

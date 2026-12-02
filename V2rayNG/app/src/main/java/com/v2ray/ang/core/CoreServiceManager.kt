@@ -373,42 +373,31 @@ object CoreServiceManager {
             }
 
             ensureActive()
-            val initialResult = ConnectionTestResult(
-                delayMillis = time,
-                errorMessage = errorStr,
-                country = null,
-                ipAddress = null,
-            )
-            withContext(Dispatchers.Main.immediate) {
-                if (isRunning()) {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, initialResult, requestId)
-                } else {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
-                    return@withContext
-                }
-            }
-
             if (time >= 0) {
-                val endpoint = getConnectionTestEndpoint()
-                if (endpoint != null && (endpoint.country != null || endpoint.ipAddress != null)) {
-                    ensureActive()
-                    val fullResult = ConnectionTestResult(
-                        delayMillis = time,
-                        errorMessage = errorStr,
-                        country = endpoint.country,
-                        ipAddress = endpoint.ipAddress,
-                    )
-                    withContext(Dispatchers.Main.immediate) {
-                        if (isRunning()) {
-                            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, fullResult, requestId)
-                        }
-                    }
-                }
+                val interim = ConnectionTestResult(time, errorStr, isFinal = false)
+                if (!publishConnectionTestResult(service, requestId, interim)) return@launch
             }
+            val endpoint = if (time >= 0) getConnectionTestEndpoint() else null
+            val result = ConnectionTestResult(time, errorStr, endpoint?.country, endpoint?.ipAddress)
+            publishConnectionTestResult(service, requestId, result)
         }.invokeOnCompletion { cause ->
             if (cause is CancellationException) {
                 MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
             }
+        }
+    }
+
+    private suspend fun publishConnectionTestResult(
+        service: Service,
+        requestId: String,
+        result: ConnectionTestResult,
+    ): Boolean = withContext(Dispatchers.Main.immediate) {
+        if (isRunning() && !isReloading) {
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
+            true
+        } else {
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
+            false
         }
     }
 
@@ -431,11 +420,13 @@ object CoreServiceManager {
     private fun downloadUrlThroughCore(request: CoreUrlDownloadRequest): Pair<Int, Bundle?> {
         if (
             !isRunning() ||
+            isReloading ||
             !SettingsManager.shouldUseCoreForAppRequests()
         ) {
-            return Activity.RESULT_CANCELED to null
+            // The daemon accepted the request. A reload or settings race must not retry it directly.
+            return CoreDownloadManager.RESULT_FAILED to null
         }
-        val service = getService() ?: return Activity.RESULT_CANCELED to null
+        val service = getService() ?: return CoreDownloadManager.RESULT_FAILED to null
         val targetFile = CoreDownloadManager.targetFile(service, request.requestId)
             ?: return CoreDownloadManager.RESULT_FAILED to null
         targetFile.delete()

@@ -57,10 +57,7 @@ object SpeedtestManager {
         val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
             .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
 
-        val content = if (
-            fetchViaCore == null ||
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_ENABLE_LOCAL_PROXY, true)
-        ) {
+        val content = if (fetchViaCore == null) {
             HttpUtil.getUrlContent(
                 UrlContentRequest(
                     url = url,
