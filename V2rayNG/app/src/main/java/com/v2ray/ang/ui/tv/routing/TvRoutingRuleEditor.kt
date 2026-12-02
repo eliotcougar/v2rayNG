@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -217,7 +218,8 @@ internal fun TvRoutingRuleEditor(state: RoutingRuleEditorState, onBack: () -> Un
                 OutlinedButton(
                     onClick = { packages.launch(TvAppPickerActivity.createIntent(context, text(Control.Process).parseRoutingEntries().distinct(), packageTitle)) },
                     modifier = Modifier.fillMaxWidth().then(track(Control.Packages)).then(fieldNavigation(Control.Packages))
-                        .dpadFocusOutline(targets.getValue(Control.Packages), cornerRadius = 24.dp),
+                        .heightIn(min = 48.dp).dpadFocusOutline(targets.getValue(Control.Packages), cornerRadius = 24.dp),
+                    shape = RoundedCornerShape(24.dp),
                     enabled = !state.busy
                 ) { Text(packageTitle) }
             }
@@ -255,7 +257,8 @@ internal fun TvRoutingRuleEditor(state: RoutingRuleEditorState, onBack: () -> Un
 private fun TvRoutingChoice(label: String, value: String, modifier: Modifier, target: FocusRequester, onOpen: () -> Unit) {
     OutlinedButton(
         onClick = onOpen,
-        modifier = modifier.fillMaxWidth().dpadFocusOutline(target, cornerRadius = 24.dp).semantics { stateDescription = value }
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).dpadFocusOutline(target, cornerRadius = 24.dp).semantics { stateDescription = value },
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium)
