@@ -27,14 +27,14 @@ import kotlinx.coroutines.flow.Flow
 internal fun MainTvStatusBar(
     displayText: String,
     testDisplayText: String,
-    status: MainStatus,
+    lastConnectionTest: MainStatus.ConnectionTest?,
     isRunning: Boolean,
     testAnnouncements: Flow<MainTestAnnouncement?>,
     formatTestAnnouncement: (MainStatus) -> String,
 ) {
     MainTestFeedback(
         connectionText = displayText,
-        status = status,
+        lastConnectionTest = lastConnectionTest,
         isRunning = isRunning,
         testAnnouncements = testAnnouncements,
         formatTestAnnouncement = formatTestAnnouncement,

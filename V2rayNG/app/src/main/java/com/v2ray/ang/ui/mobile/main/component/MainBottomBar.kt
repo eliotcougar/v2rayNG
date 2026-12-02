@@ -76,7 +76,7 @@ private const val TEXT_LINE_HEIGHT_FACTOR = 1.3f
 fun MainBottomBar(
     displayText: String,
     accessibilityText: String,
-    status: MainStatus,
+    lastConnectionTest: MainStatus.ConnectionTest?,
     testAnnouncements: Flow<MainTestAnnouncement?>,
     formatTestAnnouncement: (MainStatus) -> String,
     isRunning: Boolean,
@@ -114,7 +114,7 @@ fun MainBottomBar(
 
     MainTestFeedback(
         connectionText = accessibilityText,
-        status = status,
+        lastConnectionTest = lastConnectionTest,
         isRunning = isRunning,
         testAnnouncements = testAnnouncements,
         formatTestAnnouncement = formatTestAnnouncement,

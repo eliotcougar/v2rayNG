@@ -4,6 +4,7 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestAnnouncement
 import com.v2ray.ang.ui.mobile.main.MainTestAnnouncements
+import com.v2ray.ang.ui.mobile.main.MainUiState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -54,19 +55,12 @@ class MainTestFeedbackTest {
     }
 
     @Test
-    fun statusLabelOmitsProgressInterimResultsAndResultsFromADisconnectedService() {
+    fun statusLabelOmitsInterimResultsAndResultsFromADisconnectedService() {
         val messages = MainTestAnnouncements()
         val finalResult = MainStatus.ConnectionTest(ConnectionTestResult(20))
         val interimResult = MainStatus.ConnectionTest(ConnectionTestResult(20, isFinal = false))
-        val hiddenStatuses = listOf(
-            MainStatus.Disconnected,
-            MainStatus.Connected,
-            MainStatus.Testing,
-            MainStatus.TestProgress("1"),
-            MainStatus.TestCompleted,
-            interimResult,
-        )
-        hiddenStatuses.forEach { assertNull(messages.connectionResultForAccessibility(true, it)) }
+        assertNull(messages.connectionResultForAccessibility(true, null))
+        assertNull(messages.connectionResultForAccessibility(true, interimResult))
         assertNull(messages.connectionResultForAccessibility(false, finalResult))
     }
 
@@ -87,5 +81,21 @@ class MainTestFeedbackTest {
             assertNull(revisited.current)
             assertEquals(status, revisited.connectionResultForAccessibility(true, status))
         }
+    }
+
+    @Test
+    fun bulkProgressAndCompletionLeaveTheLastConnectionResultReadable() {
+        val result = MainStatus.ConnectionTest(ConnectionTestResult(20))
+        val state = MainUiState(isRunning = true, status = result, lastConnectionTest = result)
+        val messages = MainTestAnnouncements()
+
+        val inProgress = state.copy(status = MainStatus.TestProgress("1"))
+        assertEquals(result, messages.connectionResultForAccessibility(inProgress.isRunning, inProgress.lastConnectionTest))
+
+        val complete = inProgress.copy(status = MainStatus.TestCompleted)
+        messages.offer(MainTestAnnouncement(1, complete.status))
+        assertNull(messages.connectionResultForAccessibility(complete.isRunning, complete.lastConnectionTest))
+        messages.advance(1)
+        assertEquals(result, messages.connectionResultForAccessibility(complete.isRunning, complete.lastConnectionTest))
     }
 }

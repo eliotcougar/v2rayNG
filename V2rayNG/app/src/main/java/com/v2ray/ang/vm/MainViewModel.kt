@@ -264,7 +264,13 @@ class MainViewModel(
                     !testRequests.acceptCurrentResult(event.requestId, event.result.isFinal)
                 ) return
                 val status = MainStatus.ConnectionTest(event.result)
-                _uiState.update { it.copy(isTesting = testRequests.isTesting, status = status) }
+                _uiState.update {
+                    it.copy(
+                        isTesting = testRequests.isTesting,
+                        status = status,
+                        lastConnectionTest = status.takeIf { event.result.isFinal },
+                    )
+                }
                 if (event.result.isFinal) publishTestAnnouncement(status)
             }
 
@@ -1052,7 +1058,9 @@ class MainViewModel(
         if (!uiState.value.isRunning) return
         val requestId = testRequests.beginCurrent()
         publishTestAnnouncement(null)
-        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
+        _uiState.update {
+            it.copy(isTesting = true, status = MainStatus.Testing, lastConnectionTest = null)
+        }
         publishTestAnnouncement(MainStatus.Testing)
         testCurrentServerRealPingService(requestId)
     }
@@ -1096,7 +1104,8 @@ class MainViewModel(
 
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
-        if (!running || clearTestingText) {
+        val clearConnectionTest = !running || clearTestingText
+        if (clearConnectionTest) {
             testRequests.invalidateCurrent()
             publishTestAnnouncement(null)
         }
@@ -1105,7 +1114,8 @@ class MainViewModel(
                 isRunning = running,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
-                else if (running) MainStatus.Connected else MainStatus.Disconnected
+                else if (running) MainStatus.Connected else MainStatus.Disconnected,
+                lastConnectionTest = if (clearConnectionTest) null else state.lastConnectionTest,
             )
         }
     }
