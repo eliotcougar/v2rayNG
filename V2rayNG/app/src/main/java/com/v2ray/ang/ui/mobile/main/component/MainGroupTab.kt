@@ -52,7 +52,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.StateFlow
 
@@ -103,13 +102,13 @@ fun GroupTabBar(
                 EqualOrNaturalTabsLayout(availablePx = availablePx) {
                     groups.forEachIndexed { index, group ->
                         key(group.id) {
-                            val serverFlow = remember(group.id, mainViewModel) {
-                                mainViewModel.serversForGroup(group.id)
+                            val groupState = remember(group.id, mainViewModel) {
+                                mainViewModel.serverGroupState(group.id)
                             }
                             GroupTabItem(
                                 group = group,
                                 selected = index == selectedIndex,
-                                serverFlow = serverFlow,
+                                groupState = groupState,
                                 onClick = { onTabClick(index) }
                             )
                         }
@@ -168,18 +167,18 @@ private fun EqualOrNaturalTabsLayout(
 private fun GroupTabItem(
     group: GroupMapItem,
     selected: Boolean,
-    serverFlow: StateFlow<List<ServersCache>>,
+    groupState: StateFlow<ServerGroupUiState>,
     onClick: () -> Unit
 ) {
-    val servers by serverFlow.collectAsStateWithLifecycle()
+    val state by groupState.collectAsStateWithLifecycle()
     val accessibilityLabel = pluralStringResource(
         R.plurals.acc_group_tab,
-        servers.size,
+        state.totalServerCount,
         group.remarks,
-        servers.size,
+        state.totalServerCount,
     )
     // The default group (empty id) never showed a count.
-    val count = if (group.id.isEmpty()) 0 else servers.size
+    val count = if (group.id.isEmpty()) 0 else state.servers.size
     val colors = MaterialTheme.colorScheme
     val bringIntoView = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
