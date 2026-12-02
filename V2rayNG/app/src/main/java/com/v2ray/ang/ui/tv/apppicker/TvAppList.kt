@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -20,14 +21,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.AppInfo
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
 import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
 import com.v2ray.ang.ui.tv.compose.rememberLazyDpadFocus
+import com.v2ray.ang.util.AppIconFetcher
 
 internal class TvAppListFocus(
     val scroll: LazyListState,
@@ -60,10 +68,15 @@ internal fun TvAppList(
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val iconFetcher = remember(context) { AppIconFetcher.Factory(context) }
     LazyColumn(modifier = modifier, state = focus.scroll) {
         itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
             val id = app.packageName
             val checked = id in selection
+            val icon = remember(context, id) {
+                ImageRequest.Builder(context).data("appicon:$id").fetcherFactory(iconFetcher).build()
+            }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     .onFocusChanged { if (it.isFocused) onAppFocused(id) }
@@ -77,6 +90,13 @@ internal fun TvAppList(
                     .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                AsyncImage(
+                    model = icon,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 12.dp).size(40.dp),
+                    contentScale = ContentScale.Fit,
+                    error = painterResource(R.drawable.ic_image_24dp)
+                )
                 Column(Modifier.weight(1f)) {
                     Text(app.appName, style = MaterialTheme.typography.bodyLarge)
                     Text(id, Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.onSurfaceVariant,
