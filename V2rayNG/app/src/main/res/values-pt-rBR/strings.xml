@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">segurança</string>
     <string name="server_lab_network">Rede</string>
+    <string name="tv_option_unset">Não definido</string>
     <string name="server_lab_more_function">Transporte</string>
     <string name="server_lab_head_type">tipo de cabeçalho</string>
     <string name="server_lab_mode_type">modo gRPC</string>
@@ -543,6 +544,7 @@
     <string name="acc_stop">Parar serviço</string>
     <string name="acc_back">Voltar</string>
     <string name="acc_search">Pesquisar</string>
+    <string name="acc_invalid_field_value">Valor inválido</string>
     <string name="acc_add">Adicionar configuração</string>
     <string name="acc_more">Mais opções</string>
     <string name="acc_selected_server">Selecionado</string>
@@ -576,6 +578,4 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Ilimitado</string>
 
-    <string name="acc_invalid_field_value">Valor inválido</string>
-    <string name="tv_option_unset">Não definido</string>
 </resources>

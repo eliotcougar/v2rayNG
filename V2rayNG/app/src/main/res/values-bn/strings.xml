@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">অলটারআইডি</string>
     <string name="server_lab_security">নিরাপত্তা</string>
     <string name="server_lab_network">নেটওয়ার্ক</string>
+    <string name="tv_option_unset">সেট করা হয়নি</string>
     <string name="server_lab_more_function">ট্রান্সপোর্ট</string>
     <string name="server_lab_head_type">হেড টাইপ</string>
     <string name="server_lab_mode_type">gRPC মোড</string>
@@ -556,6 +557,7 @@
     <string name="acc_stop">সার্ভিস বন্ধ করুন</string>
     <string name="acc_back">ফিরে যান</string>
     <string name="acc_search">অনুসন্ধান করুন</string>
+    <string name="acc_invalid_field_value">অবৈধ মান</string>
     <string name="acc_add">কনফিগারেশন যোগ করুন</string>
     <string name="acc_more">আরও বিকল্প</string>
     <string name="acc_selected_server">Selected</string>
@@ -593,6 +595,4 @@
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
-    <string name="acc_invalid_field_value">অবৈধ মান</string>
-    <string name="tv_option_unset">সেট করা হয়নি</string>
 </resources>

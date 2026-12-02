@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">AlterId</string>
     <string name="server_lab_security">الأمان</string>
     <string name="server_lab_network">الشبكة</string>
+    <string name="tv_option_unset">غير معيّن</string>
     <string name="server_lab_more_function">النقل</string>
     <string name="server_lab_head_type">نوع الرأس</string>
     <string name="server_lab_mode_type">وضع gRPC</string>
@@ -564,6 +565,7 @@
     <string name="acc_stop">إيقاف الخدمة</string>
     <string name="acc_back">رجوع</string>
     <string name="acc_search">بحث</string>
+    <string name="acc_invalid_field_value">قيمة غير صالحة</string>
     <string name="acc_add">إضافة تكوين</string>
     <string name="acc_more">المزيد من الخيارات</string>
     <string name="acc_selected_server">Selected</string>
@@ -601,6 +603,4 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
-    <string name="acc_invalid_field_value">قيمة غير صالحة</string>
-    <string name="tv_option_unset">غير معيّن</string>
 </resources>

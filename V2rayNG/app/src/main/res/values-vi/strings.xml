@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">ID bổ sung (AlterID)</string>
     <string name="server_lab_security">Thuật toán mã hóa</string>
     <string name="server_lab_network">Giao thức truyền tải (Network)</string>
+    <string name="tv_option_unset">Chưa đặt</string>
     <string name="server_lab_more_function">Truyền tải</string>
     <string name="server_lab_head_type">Kiểu ngụy trang (Type)</string>
     <string name="server_lab_mode_type">Chế độ gRPC</string>
@@ -554,6 +555,7 @@
     <string name="acc_stop">Dừng dịch vụ</string>
     <string name="acc_back">Quay lại</string>
     <string name="acc_search">Tìm kiếm</string>
+    <string name="acc_invalid_field_value">Giá trị không hợp lệ</string>
     <string name="acc_add">Thêm cấu hình</string>
     <string name="acc_more">Tùy chọn khác</string>
     <string name="acc_selected_server">Selected</string>
@@ -591,6 +593,4 @@
     <string name="action_more">Thêm</string>
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
-    <string name="acc_invalid_field_value">Giá trị không hợp lệ</string>
-    <string name="tv_option_unset">Chưa đặt</string>
 </resources>

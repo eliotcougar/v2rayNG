@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">安全性</string>
     <string name="server_lab_network">網路</string>
+    <string name="tv_option_unset">未設定</string>
     <string name="server_lab_more_function">底層傳輸方式 (transport)</string>
     <string name="server_lab_head_type">標頭類型</string>
     <string name="server_lab_mode_type">gRPC 傳輸模式 (mode)</string>
@@ -554,6 +555,7 @@
     <string name="acc_stop">停止服務</string>
     <string name="acc_back">返回</string>
     <string name="acc_search">搜尋</string>
+    <string name="acc_invalid_field_value">值無效</string>
     <string name="acc_add">新增設定</string>
     <string name="acc_more">更多選項</string>
     <string name="acc_selected_server">Selected</string>
@@ -591,6 +593,4 @@
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已連線</string>
-    <string name="acc_invalid_field_value">值無效</string>
-    <string name="tv_option_unset">未設定</string>
 </resources>

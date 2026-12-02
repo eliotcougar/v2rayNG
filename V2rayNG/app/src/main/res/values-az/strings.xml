@@ -63,6 +63,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">təhlükəsizlik</string>
     <string name="server_lab_network">Şəbəkə</string>
+    <string name="tv_option_unset">Təyin edilməyib</string>
     <string name="server_lab_more_function">Nəqliyyat protokolu</string>
     <string name="server_lab_head_type">başlıq növü</string>
     <string name="server_lab_mode_type">gRPC rejimi</string>
@@ -557,6 +558,7 @@
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>
@@ -595,6 +597,4 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
-    <string name="acc_invalid_field_value">Yanlış dəyər</string>
-    <string name="tv_option_unset">Təyin edilməyib</string>
 </resources>
