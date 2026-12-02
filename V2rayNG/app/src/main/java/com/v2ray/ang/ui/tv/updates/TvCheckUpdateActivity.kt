@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -139,7 +140,7 @@ private fun TvCheckUpdateScreen(
             ) {
                 Icon(painterResource(R.drawable.ic_source_code_24dp), contentDescription = null)
                 Text(stringResource(R.string.update_check_pre_release), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Switch(checkPreRelease, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics {})
+                Switch(checkPreRelease, onCheckedChange = null, modifier = Modifier.scale(0.65f).clearAndSetSemantics {})
             }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).track(UpdateControl.Check)
