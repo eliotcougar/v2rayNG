@@ -603,6 +603,19 @@
     <string name="acc_disable_routing_rule">Desativar regra</string>
     <string name="acc_edit_routing_rule_named">Editar %1$s</string>
     <string name="acc_delete_routing_rule_named">Excluir %1$s</string>
+    <plurals name="acc_group_tab">
+        <item quantity="one">%1$s. Contém %2$d servidor</item>
+        <item quantity="other">%1$s. Contém %2$d servidores</item>
+    </plurals>
+    <string name="acc_server_test_failed">Falha no teste de conexão</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="one">%1$d milissegundo</item>
+        <item quantity="other">%1$d milissegundos</item>
+    </plurals>
+    <string name="acc_share_config_named">Compartilhar configuração %1$s</string>
+    <string name="acc_edit_config_named">Editar configuração %1$s</string>
+    <string name="acc_delete_config_named">Excluir configuração %1$s</string>
+    <string name="acc_select_server">Selecionar</string>
     <string name="acc_move_to_top">Mover para o início</string>
     <string name="acc_move_up">Mover para cima</string>
     <string name="acc_move_down">Mover para baixo</string>

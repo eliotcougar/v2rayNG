@@ -2,12 +2,35 @@ package com.v2ray.ang.ui.main
 
 import com.v2ray.ang.ui.mobile.main.component.MainMoreMenuAction
 import com.v2ray.ang.ui.mobile.main.component.ServerMenuAction
+import com.v2ray.ang.ui.mobile.main.component.serverAccessibilityActions
 import com.v2ray.ang.ui.mobile.main.component.serverMenuActions
 import com.v2ray.ang.ui.tv.main.tvMoreMenuActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class MainImportMenuTest {
+
+    @Test
+    fun accessibilityActionsPutManagementBeforeShareVariants() {
+        assertEquals(
+            listOf(
+                ServerMenuAction.Edit,
+                ServerMenuAction.Delete,
+                ServerMenuAction.ShareQRCode,
+                ServerMenuAction.ShareClipboard,
+                ServerMenuAction.ShareFullContent,
+            ),
+            serverAccessibilityActions(isComplexProfile = false),
+        )
+    }
+
+    @Test
+    fun complexAccessibilityActionsKeepOnlySupportedShareVariant() {
+        assertEquals(
+            listOf(ServerMenuAction.Edit, ServerMenuAction.Delete, ServerMenuAction.ShareFullContent),
+            serverAccessibilityActions(isComplexProfile = true),
+        )
+    }
 
     @Test
     fun tvMoreMenuLeavesRestartToTheToolbarAndOmitsDeleteAll() {
