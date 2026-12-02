@@ -13,9 +13,15 @@ sealed interface MainStatus {
     data object Disconnected : MainStatus
     data object Connected : MainStatus
     data object Testing : MainStatus
+    data object TestCompleted : MainStatus
     data class TestProgress(val progress: String) : MainStatus
     data class ConnectionTest(val result: ConnectionTestResult) : MainStatus
 }
+
+data class MainTestAnnouncement(
+    val id: Long,
+    val status: MainStatus,
+)
 
 /**
  * Main UI state
@@ -105,11 +111,13 @@ internal class MainTestRequests {
 
     fun beginCurrent(): String = UUID.randomUUID().toString().also { current = it }
 
-    fun completeCurrent(id: String): Boolean {
+    fun acceptCurrentResult(id: String, isFinal: Boolean): Boolean {
         if (id != current) return false
-        current = null
+        if (isFinal) current = null
         return true
     }
+
+    fun completeCurrent(id: String): Boolean = acceptCurrentResult(id, isFinal = true)
 
     fun invalidateCurrent() {
         current = null

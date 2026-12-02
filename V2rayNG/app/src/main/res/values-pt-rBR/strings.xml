@@ -634,4 +634,10 @@
     <string name="acc_per_app_routing_disabled">o roteamento por aplicativo está desativado</string>
     <string name="acc_toggle_on">Ativado</string>
     <string name="acc_toggle_off">Desativado</string>
+    <string name="connection_test_complete">Teste concluído</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d milissegundo</item>
+        <item quantity="other">%1$d milissegundos</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Conectado</string>
 </resources>
