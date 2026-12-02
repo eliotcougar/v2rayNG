@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -88,7 +89,8 @@ private fun TvTranslatorsScreen(onBack: () -> Unit) {
                                 .then(if (url == null) Modifier.focusable() else Modifier.dpadClickable { Utils.openUri(context, url) })
                                 .padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (url != null) Icon(painterResource(R.drawable.ic_github_24dp), contentDescription = null,
+                                if (url == null) Spacer(Modifier.size(20.dp))
+                                else Icon(painterResource(R.drawable.ic_github_24dp), contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                                 Text(contributor.displayName ?: contributor.name, style = MaterialTheme.typography.bodyLarge,
                                     color = if (url != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
