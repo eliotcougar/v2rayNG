@@ -608,4 +608,8 @@
     <string name="acc_asset_file_details">Tamanho do arquivo: %1$s. Atualizado em %2$s</string>
     <string name="acc_edit_asset_named">Editar %1$s</string>
     <string name="acc_delete_asset_named">Excluir %1$s</string>
+    <string name="acc_settings_group_expanded">%1$s. Grupo expandido</string>
+    <string name="acc_settings_group_collapsed">%1$s. Grupo recolhido</string>
+    <string name="acc_toggle_on">Ativado</string>
+    <string name="acc_toggle_off">Desativado</string>
 </resources>
