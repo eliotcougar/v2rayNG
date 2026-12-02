@@ -14,14 +14,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +36,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,13 +46,12 @@ import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
+import com.v2ray.ang.ui.tv.compose.TvFormInput
 import com.v2ray.ang.ui.tv.compose.TvIconButton
-import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.tvImeVisible
-import com.v2ray.ang.ui.tv.compose.tvTextFieldEditorFocus
 import com.v2ray.ang.vm.CustomEditorResult
 import com.v2ray.ang.vm.CustomEditorSource
 import com.v2ray.ang.vm.CustomEditorViewModel
@@ -160,42 +154,34 @@ private fun TvCustomEditorScreen(
     ) { innerPadding ->
         if (raw != null && remarks != null && remarksEditor != null) {
             val label = stringResource(R.string.server_lab_remarks)
+            val editingRemarks = remarksEditor.isEditing
             val savedSelection = rememberSaveable(stateSaver = TvEditorSelectionSaver) { mutableStateOf(remarks.selection) }
-            var handoff by remember {
-                mutableStateOf(if (remarksEditor.isEditing) ImeHandoff(remarks.text.toString(), savedSelection.value) else null)
+            var handoff by remember(editingRemarks) {
+                mutableStateOf(if (editingRemarks) ImeHandoff(remarks.text.toString(), savedSelection.value) else null)
             }
             recordTvEditorState(remarks.selection, savedSelection, enabled = handoff == null)
+            LaunchedEffect(editingRemarks) {
+                val before = handoff ?: return@LaunchedEffect
+                if (remarks.selection != before.selection) remarks.edit { selection = before.selection }
+                snapshotFlow { remarksEditor.imeWasVisible }.first { it }
+                restoreTvImeSelection(remarks) { handoff }
+                handoff = null
+            }
             Column(
                 Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()
                     .padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 8.dp + clearance),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (remarksEditor.isEditing) {
-                    LaunchedEffect(remarksEditor) {
-                        handoff?.let { before -> if (remarks.selection != before.selection) remarks.edit { selection = before.selection } }
-                        snapshotFlow { remarksEditor.imeWasVisible }.first { it }
-                        restoreTvImeSelection(remarks) { handoff }
-                        handoff = null
-                    }
-                    OutlinedTextField(
-                        state = remarks, label = { Text(label) }, lineLimits = TextFieldLineLimits.SingleLine,
-                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), isError = remarksError && remarks.text.isBlank(),
-                        modifier = Modifier.fillMaxWidth().track(EditorTarget.Remarks).bringIntoViewRequester(remarksEditor.bringIntoViewRequester)
-                            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) handoff = null; false }
-                            .onSizeChanged { remarksEditor.measuredSize = it }.tvTextFieldEditorFocus(remarksEditor)
-                    )
-                } else {
-                    OutlinedButton(
-                        {
-                            handoff = ImeHandoff(remarks.text.toString(), remarks.selection)
-                            remarksEditor.beginEditing()
-                        }, Modifier.fillMaxWidth().track(EditorTarget.Remarks)
-                            .focusProperties { start = back; down = json }.dpadFocusOutline(remarksFocus, 24.dp)
-                    ) {
-                        val color = if (remarksError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                        Text(if (remarks.text.isBlank()) label else "$label: ${remarks.text}", color = color, maxLines = 2)
-                    }
-                }
+                TvFormInput(
+                    label, remarks, remarksEditor,
+                    modifier = Modifier.track(EditorTarget.Remarks).onPreviewKeyEvent {
+                        if (it.type == KeyEventType.KeyDown) handoff = null
+                        false
+                    },
+                    passiveModifier = Modifier.focusProperties { start = back; down = json },
+                    singleLine = true, isError = remarksError && remarks.text.isBlank(),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false)
+                )
                 TvCustomJsonEditor(raw, json, back, remarksFocus, imeVisible, { focused = EditorTarget.Json }, Modifier.weight(1f))
             }
         }
