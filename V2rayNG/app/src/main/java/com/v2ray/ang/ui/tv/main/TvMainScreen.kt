@@ -217,7 +217,7 @@ internal fun TvMainScreen(
                     MainTvStatusBar(
                         displayText = connection,
                         testDisplayText = details,
-                        status = uiState.status,
+                        lastConnectionTest = uiState.lastConnectionTest,
                         isRunning = uiState.isRunning,
                         testAnnouncements = mainViewModel.testAnnouncements,
                         formatTestAnnouncement = mainViewModel::formatTestAnnouncement,

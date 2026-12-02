@@ -263,7 +263,7 @@ fun MainScreen(
                 MainBottomBar(
                     displayText = displayText,
                     accessibilityText = accessibilityText,
-                    status = uiState.status,
+                    lastConnectionTest = uiState.lastConnectionTest,
                     testAnnouncements = mainViewModel.testAnnouncements,
                     formatTestAnnouncement = mainViewModel::formatTestAnnouncement,
                     isRunning = isRunning,

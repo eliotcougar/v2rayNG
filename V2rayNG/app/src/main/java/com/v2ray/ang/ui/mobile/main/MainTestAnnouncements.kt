@@ -29,7 +29,7 @@ private const val TestLiveRegionLifetimeMs = 1000L
 @Composable
 internal fun MainTestFeedback(
     connectionText: String,
-    status: MainStatus,
+    lastConnectionTest: MainStatus.ConnectionTest?,
     isRunning: Boolean,
     testAnnouncements: Flow<MainTestAnnouncement?>,
     formatTestAnnouncement: (MainStatus) -> String,
@@ -58,7 +58,7 @@ internal fun MainTestFeedback(
         delay(TestLiveRegionLifetimeMs)
         announcements.advance(id)
     }
-    val result = announcements.connectionResultForAccessibility(isRunning, status)
+    val result = announcements.connectionResultForAccessibility(isRunning, lastConnectionTest)
     val statusText = localizedTestText(
         result?.let { "$connectionText. ${formatTestAnnouncement(it)}" } ?: connectionText
     )
@@ -92,9 +92,12 @@ internal class MainTestAnnouncements {
         private set
     private val pending = ArrayDeque<MainTestAnnouncement>()
 
-    fun connectionResultForAccessibility(isRunning: Boolean, status: MainStatus): MainStatus.ConnectionTest? {
+    fun connectionResultForAccessibility(
+        isRunning: Boolean,
+        lastConnectionTest: MainStatus.ConnectionTest?,
+    ): MainStatus.ConnectionTest? {
         // The live region owns the result until the announcement queue drains.
-        return (status as? MainStatus.ConnectionTest)?.takeIf { isRunning && it.result.isFinal && current == null }
+        return lastConnectionTest?.takeIf { isRunning && it.result.isFinal && current == null }
     }
 
     fun offer(event: MainTestAnnouncement?) {
