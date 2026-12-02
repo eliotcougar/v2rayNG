@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -213,8 +214,9 @@ internal fun TvSubscriptionEditor(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(
                     onClick = { dialog = control }, enabled = !busy,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f).then(track(control)).then(navigation(control))
-                        .dpadFocusOutline(targets.getValue(control), 24.dp).semantics { if (value.isNotEmpty()) stateDescription = value }
+                        .dpadFocusOutline(targets.getValue(control)).semantics { if (value.isNotEmpty()) stateDescription = value }
                 ) {
                     Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                         Text(name, style = MaterialTheme.typography.labelMedium)
