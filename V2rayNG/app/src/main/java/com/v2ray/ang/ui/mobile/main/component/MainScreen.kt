@@ -152,6 +152,7 @@ fun MainScreen(
         drawerContent = {
             MainDrawerContent(
                 drawerState = drawerState,
+                onBack = { scope.launch { drawerState.close() } },
                 onNavigate = { route ->
                     scope.launch { drawerState.close() }
                     onNavigate(route)
