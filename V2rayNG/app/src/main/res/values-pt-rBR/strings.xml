@@ -576,4 +576,7 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Ilimitado</string>
 
+    <string name="acc_asset_file_details">Tamanho do arquivo: %1$s. Atualizado em %2$s</string>
+    <string name="acc_edit_asset_named">Editar %1$s</string>
+    <string name="acc_delete_asset_named">Excluir %1$s</string>
 </resources>
