@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">ফাইল যোগ করুন</string>
     <string name="menu_item_add_url">URL যোগ করুন</string>
     <string name="menu_item_scan_qrcode">QR কোড স্ক্যান করুন</string>
+    <string name="action_start_scan">স্ক্যান শুরু করুন</string>
+    <string name="action_stop_scan">স্ক্যান বন্ধ করুন</string>
+    <string name="action_torch">ফ্ল্যাশলাইট</string>
+    <string name="action_select_image">ছবি নির্বাচন করুন</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">ফাইল ডাউনলোড করুন</string>
     <string name="title_user_asset_add_url">অ্যাসেট URL যোগ করুন</string>
@@ -593,8 +597,4 @@
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
-    <string name="action_start_scan">স্ক্যান শুরু করুন</string>
-    <string name="action_stop_scan">স্ক্যান বন্ধ করুন</string>
-    <string name="action_torch">ফ্ল্যাশলাইট</string>
-    <string name="action_select_image">ছবি নির্বাচন করুন</string>
 </resources>
