@@ -9,29 +9,28 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
-import com.v2ray.ang.ui.mobile.server.ServerUiState
 
 @Composable
-internal fun TvOutboundFields.ProtocolFields(state: ServerUiState, fetchFingerprint: () -> Unit) {
-    Input(R.string.server_lab_remarks, state::remarks, isError = state.isRemarksError)
-    Input(R.string.server_lab_address, state::address, isError = state.isAddressError)
-    Input(R.string.server_lab_port, state::port, numeric = true, isError = state.isPortError)
+internal fun TvOutboundFields.ProtocolFields(state: TvOutboundDraft, fetchFingerprint: () -> Unit) {
+    Input(R.string.server_lab_remarks, state::remarks, isError = state.errors.remarks)
+    Input(R.string.server_lab_address, state::address, isError = state.errors.address)
+    Input(R.string.server_lab_port, state::port, numeric = true, isError = state.errors.port)
 
     when (state.configType) {
         EConfigType.VMESS -> {
-            Input(R.string.server_lab_id, state::password, isError = state.isPasswordError, announceValue = false)
+            Input(R.string.server_lab_id, state::password, isError = state.errors.password, announceValue = false)
             Choice(R.string.server_lab_security, state::method, stringArrayResource(R.array.securitys).toList())
         }
         EConfigType.VLESS -> {
-            Input(R.string.server_lab_id, state::password, isError = state.isPasswordError, announceValue = false)
+            Input(R.string.server_lab_id, state::password, isError = state.errors.password, announceValue = false)
             Input(R.string.server_lab_encryption, state::encryption, announceValue = false)
             Choice(R.string.server_lab_flow, state::flow, stringArrayResource(R.array.flows).toList())
         }
         EConfigType.SHADOWSOCKS -> {
-            Input(R.string.server_lab_id3, state::password, isError = state.isPasswordError, announceValue = false)
+            Input(R.string.server_lab_id3, state::password, isError = state.errors.password, announceValue = false)
             Choice(R.string.server_lab_security, state::method, stringArrayResource(R.array.ss_securitys).toList())
         }
-        EConfigType.TROJAN -> Input(R.string.server_lab_id3, state::password, isError = state.isPasswordError, announceValue = false)
+        EConfigType.TROJAN -> Input(R.string.server_lab_id3, state::password, isError = state.errors.password, announceValue = false)
         EConfigType.SOCKS, EConfigType.HTTP -> {
             Input(R.string.server_lab_security4, state::username)
             Input(R.string.server_lab_id4, state::password, announceValue = false)
@@ -57,7 +56,7 @@ internal fun TvOutboundFields.ProtocolFields(state: ServerUiState, fetchFingerpr
 }
 
 @Composable
-private fun TvOutboundFields.TransportFields(state: ServerUiState) {
+private fun TvOutboundFields.TransportFields(state: TvOutboundDraft) {
     Choice(R.string.server_lab_network, state::network, stringArrayResource(R.array.networks).toList())
     when (state.network) {
         NetworkType.TCP.type -> Choice(R.string.server_lab_head_type, state::headerType, stringArrayResource(R.array.header_type_tcp).toList())
@@ -109,7 +108,7 @@ private fun TvOutboundFields.TransportFields(state: ServerUiState) {
 }
 
 @Composable
-private fun TvOutboundFields.SecurityFields(state: ServerUiState, fetchFingerprint: () -> Unit, masque: Boolean = false) {
+private fun TvOutboundFields.SecurityFields(state: TvOutboundDraft, fetchFingerprint: () -> Unit, masque: Boolean = false) {
     if (masque) {
         Text(stringResource(R.string.server_lab_stream_security), style = MaterialTheme.typography.titleMedium)
     } else {
@@ -141,7 +140,7 @@ private fun TvOutboundFields.SecurityFields(state: ServerUiState, fetchFingerpri
 }
 
 @Composable
-private fun TvOutboundFields.WireGuardFields(state: ServerUiState) {
+private fun TvOutboundFields.WireGuardFields(state: TvOutboundDraft) {
     Input(R.string.server_lab_secret_key, state::secretKey, announceValue = false)
     Input(R.string.server_lab_public_key, state::publicKey)
     Input(R.string.server_lab_preshared_key, state::preSharedKey, announceValue = false)
@@ -156,8 +155,8 @@ private fun TvOutboundFields.WireGuardFields(state: ServerUiState) {
 }
 
 @Composable
-private fun TvOutboundFields.HysteriaFields(state: ServerUiState, fetchFingerprint: () -> Unit) {
-    Input(R.string.server_lab_id3, state::password, isError = state.isPasswordError, announceValue = false)
+private fun TvOutboundFields.HysteriaFields(state: TvOutboundDraft, fetchFingerprint: () -> Unit) {
+    Input(R.string.server_lab_id3, state::password, isError = state.errors.password, announceValue = false)
     val obfs = when {
         state.obfs.equals("gecko", ignoreCase = true) -> "gecko"
         state.obfs.equals("salamander", ignoreCase = true) -> "salamander"
@@ -192,7 +191,7 @@ private fun TvOutboundFields.HysteriaFields(state: ServerUiState, fetchFingerpri
 }
 
 @Composable
-private fun TvOutboundFields.MasqueFields(state: ServerUiState) {
+private fun TvOutboundFields.MasqueFields(state: TvOutboundDraft) {
     Input(R.string.server_lab_request_host_masque, state::host)
     Input(R.string.server_lab_path_masque, state::path)
     Input(R.string.sub_setting_request_headers, state::headers, announceValue = false, multiline = true)

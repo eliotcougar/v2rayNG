@@ -37,19 +37,19 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.ui.mobile.server.ServerUiState
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.tvFormImeClearance
+import com.v2ray.ang.vm.OutboundFieldErrors
 
 @Composable
 internal fun TvOutboundEditor(
     type: EConfigType, initial: ProfileItem?, busy: Boolean, canDelete: Boolean,
-    onBack: () -> Unit, onSave: (ServerUiState) -> Boolean, onDelete: () -> Unit,
-    onFetchFingerprint: (ServerUiState) -> Unit
+    onBack: () -> Unit, onSave: (ProfileItem) -> OutboundFieldErrors?, onDelete: () -> Unit,
+    onFetchFingerprint: (ProfileItem, (Boolean) -> Unit, (String) -> Unit) -> Unit
 ) {
     val back = remember { FocusRequester() }
     val save = remember { FocusRequester() }
@@ -88,8 +88,8 @@ internal fun TvOutboundEditor(
         }
     }
 
-    val draft = if (initial == null) null else rememberSaveable(saver = ServerUiState.Saver) {
-        ServerUiState.from(initial).apply {
+    val draft = if (initial == null) null else rememberSaveable(saver = TvOutboundDraft.Saver) {
+        TvOutboundDraft(initial).apply {
             if (type == EConfigType.MASQUE) {
                 streamSecurity = AppConfig.TLS
                 alpn = alpn.ifBlank { "h3" }
@@ -97,12 +97,15 @@ internal fun TvOutboundEditor(
         }
     }
     fun saveDraft() {
-        if (draft == null || onSave(draft)) return
+        if (draft == null || initial == null) return
+        val errors = onSave(draft.toProfileItem(initial))
+        draft.errors = errors ?: OutboundFieldErrors()
+        if (errors == null) return
         restore = when {
-            draft.isRemarksError -> R.string.server_lab_remarks
-            draft.isAddressError -> R.string.server_lab_address
-            draft.isPortError -> R.string.server_lab_port
-            draft.isPasswordError -> when (type) {
+            errors.remarks -> R.string.server_lab_remarks
+            errors.address -> R.string.server_lab_address
+            errors.port -> R.string.server_lab_port
+            errors.password -> when (type) {
                 EConfigType.VMESS, EConfigType.VLESS -> R.string.server_lab_id
                 EConfigType.SHADOWSOCKS, EConfigType.TROJAN, EConfigType.HYSTERIA2 -> R.string.server_lab_id3
                 else -> null
@@ -141,14 +144,16 @@ internal fun TvOutboundEditor(
             if (busy || initial == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }) { padding ->
-        if (draft == null) return@Scaffold
+        if (draft == null || initial == null) return@Scaffold
         Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(bottom = tvFormImeClearance())
                 .verticalScroll(rememberScrollState()).padding(start = 48.dp, end = 48.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TvOutboundFields(fields, enabled = !busy, onFocused = { focused = it }, onRestore = { restore = it })
-                .ProtocolFields(draft) { onFetchFingerprint(draft) }
+                .ProtocolFields(draft) {
+                    onFetchFingerprint(draft.toProfileItem(initial), { draft.isFetchingCert = it }, { draft.pinnedCA256 = it })
+                }
         }
     }
     if (confirmDelete) {

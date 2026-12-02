@@ -19,6 +19,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+internal data class OutboundFieldErrors(
+    val remarks: Boolean = false,
+    val address: Boolean = false,
+    val port: Boolean = false,
+    val password: Boolean = false
+) {
+    val any: Boolean get() = remarks || address || port || password
+}
+
 /**
  * Loads, validates, saves, and deletes outbound profiles, and fetches CA256 fingerprints.
  */
@@ -32,47 +41,19 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun validateBasicConfig(state: ServerUiState): Boolean {
-        val remarksErr = state.remarks.isBlank()
-        val addressErr = state.address.isBlank()
-        val portErr = state.configType != EConfigType.HYSTERIA2 && (state.port.toIntOrNull() ?: 0) <= 0
-
-        state.isRemarksError = remarksErr
-        state.isAddressError = addressErr
-        state.isPortError = portErr
-
-        return !(remarksErr || addressErr || portErr)
+        val errors = basicOutboundErrors(state.configType, state.remarks, state.address, state.port)
+        state.isRemarksError = errors.remarks
+        state.isAddressError = errors.address
+        state.isPortError = errors.port
+        return !errors.any
     }
 
     fun validateCommonConfig(state: ServerUiState, config: ProfileItem): Boolean {
-        if (config.password.isNullOrBlank()) {
-            state.isPasswordError = true
-            if (config.configType == EConfigType.VMESS ||
-                config.configType == EConfigType.VLESS ||
-                config.configType == EConfigType.TROJAN ||
-                config.configType == EConfigType.SHADOWSOCKS ||
-                config.configType == EConfigType.HYSTERIA2
-            ) {
-                return false
-            }
-        }
-
-        if (config.configType == EConfigType.TROJAN && config.security.isNullOrBlank()) {
-            toast(R.string.server_lab_stream_security)
-            return false
-        }
-        if (!config.xhttpExtra.isNullOrBlank() && JsonUtil.parseString(config.xhttpExtra) == null) {
-            toast(R.string.server_lab_xhttp_extra)
-            return false
-        }
-        if (!config.finalMask.isNullOrBlank() && JsonUtil.parseString(config.finalMask) == null) {
-            toast(R.string.server_lab_final_mask)
-            return false
-        }
-        if (!config.xdriveExtra.isNullOrBlank() && JsonUtil.parseString(config.xdriveExtra) == null) {
-            toast(R.string.server_lab_xdrive_extra)
-            return false
-        }
-        return true
+        if (config.password.isNullOrBlank()) state.isPasswordError = true
+        if (missingRequiredPassword(config)) return false
+        val error = outboundConfigError(config)
+        if (error != null) toast(error)
+        return error == null
     }
 
     fun saveServer(
@@ -101,21 +82,23 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
     }
 
     internal fun saveOutbound(
-        editGuid: String, isRunning: Boolean, subscriptionId: String?, state: ServerUiState, initialConfig: ProfileItem
-    ): Boolean {
-        if (_isLoading.value) return true
-        state.isPasswordError = false
-        val config = validatedConfig(state, initialConfig) { profile ->
-            val error = normalizeOutboundProtocol(profile)
-            if (error != null) toast(error)
-            error == null
-        } ?: return false
+        editGuid: String, isRunning: Boolean, subscriptionId: String?, config: ProfileItem
+    ): OutboundFieldErrors? {
+        if (_isLoading.value) return null
+        val errors = basicOutboundErrors(config.configType, config.remarks, config.server.orEmpty(), config.serverPort.orEmpty())
+        if (errors.any) return errors
+        if (missingRequiredPassword(config)) return errors.copy(password = true)
+        val error = outboundConfigError(config) ?: normalizeOutboundProtocol(config)
+        if (error != null) {
+            toast(error)
+            return null
+        }
         editOutbound("save", editGuid) {
             val saved = withContext(Dispatchers.IO) { storeProfile(editGuid, subscriptionId, config) }
             toastSuccess(R.string.toast_success)
             _viewModelEvent.send(OutboundSaved(saved, isRunning))
         }
-        return true
+        return null
     }
 
     internal fun deleteOutbound(guid: String) = editOutbound("delete", guid) {
@@ -160,32 +143,61 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun fetchCertificateFingerprint(temp: ProfileItem, state: ServerUiState) {
-        if (state.address.isBlank()) {
+        fetchFingerprint(temp, state.configType, state.address, state.port, { state.isFetchingCert = it }, { state.pinnedCA256 = it })
+    }
+
+    internal fun fetchOutboundFingerprint(config: ProfileItem, onFetching: (Boolean) -> Unit, onFetched: (String) -> Unit) {
+        fetchFingerprint(config, config.configType, config.server.orEmpty(), config.serverPort.orEmpty(), onFetching, onFetched)
+    }
+
+    private fun fetchFingerprint(
+        profile: ProfileItem, type: EConfigType, address: String, port: String, onFetching: (Boolean) -> Unit, onFetched: (String) -> Unit
+    ) {
+        if (address.isBlank()) {
             toast(R.string.server_lab_address)
             return
         }
-        if (state.configType != EConfigType.HYSTERIA2 && (state.port.toIntOrNull() ?: 0) <= 0) {
+        if (invalidOutboundPort(type, port)) {
             toast(R.string.server_lab_port)
             return
         }
 
         viewModelScope.launch {
-            state.isFetchingCert = true
+            onFetching(true)
             try {
                 val sha256 = withContext(Dispatchers.IO) {
-                    CertificateFingerprintManager.fetchForManualFill(temp)
+                    CertificateFingerprintManager.fetchForManualFill(profile)
                 }
                 if (sha256.isNullOrBlank()) {
                     toast(R.string.toast_fetch_cert_sha256_failed)
                 } else {
-                    state.pinnedCA256 = sha256
+                    onFetched(sha256)
                     toastSuccess(R.string.toast_fetch_cert_sha256_success)
                 }
             } finally {
-                state.isFetchingCert = false
+                onFetching(false)
             }
         }
     }
+}
+
+internal fun basicOutboundErrors(type: EConfigType, remarks: String, address: String, port: String) =
+    OutboundFieldErrors(remarks = remarks.isBlank(), address = address.isBlank(), port = invalidOutboundPort(type, port))
+
+private fun invalidOutboundPort(type: EConfigType, port: String) =
+    type != EConfigType.HYSTERIA2 && (port.toIntOrNull() ?: 0) <= 0
+
+internal fun missingRequiredPassword(profile: ProfileItem): Boolean = profile.password.isNullOrBlank() && when (profile.configType) {
+    EConfigType.VMESS, EConfigType.VLESS, EConfigType.TROJAN, EConfigType.SHADOWSOCKS, EConfigType.HYSTERIA2 -> true
+    else -> false
+}
+
+internal fun outboundConfigError(profile: ProfileItem): Int? = when {
+    profile.configType == EConfigType.TROJAN && profile.security.isNullOrBlank() -> R.string.server_lab_stream_security
+    !profile.xhttpExtra.isNullOrBlank() && JsonUtil.parseString(profile.xhttpExtra) == null -> R.string.server_lab_xhttp_extra
+    !profile.finalMask.isNullOrBlank() && JsonUtil.parseString(profile.finalMask) == null -> R.string.server_lab_final_mask
+    !profile.xdriveExtra.isNullOrBlank() && JsonUtil.parseString(profile.xdriveExtra) == null -> R.string.server_lab_xdrive_extra
+    else -> null
 }
 
 /** Match the protocol rules used by the existing editors without depending on their UI. */

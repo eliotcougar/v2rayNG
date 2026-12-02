@@ -51,13 +51,9 @@ class TvOutboundEditorActivity : BaseComponentActivity() {
             busy = busy,
             canDelete = guid.isNotEmpty() && !running,
             onBack = ::finish,
-            onSave = { state ->
-                initial != null && viewModel.saveOutbound(guid, running, intent.getStringExtra("subscriptionId"), state, initial)
-            },
+            onSave = { profile -> viewModel.saveOutbound(guid, running, intent.getStringExtra("subscriptionId"), profile) },
             onDelete = { viewModel.deleteOutbound(guid) },
-            onFetchFingerprint = { state ->
-                if (initial != null) viewModel.fetchCertificateFingerprint(state.toProfileItem(initial), state)
-            }
+            onFetchFingerprint = viewModel::fetchOutboundFingerprint
         )
     }
 
