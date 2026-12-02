@@ -91,7 +91,7 @@ sealed class MainServiceEvent {
     data object StateNotRunning : MainServiceEvent()
     data class StateStartSuccess(val serverName: String) : MainServiceEvent()
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
-    data class StateStopSuccess(val wasRunning: Boolean) : MainServiceEvent()
+    data class StateStopSuccess(val announceStop: Boolean) : MainServiceEvent()
     data class MeasureDelayResult(val result: ConnectionTestResult, val requestId: String) : MainServiceEvent()
     data class MeasureDelayCancelled(val requestId: String) : MainServiceEvent()
     data class MeasureConfigSuccess(val result: RealPingResult, val requestId: String) : MainServiceEvent()

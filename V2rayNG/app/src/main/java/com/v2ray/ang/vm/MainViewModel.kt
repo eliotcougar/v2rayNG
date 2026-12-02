@@ -278,7 +278,7 @@ class MainViewModel(
 
             is MainServiceEvent.StateStopSuccess -> {
                 updateRunningState(false)
-                if (event.wasRunning) {
+                if (event.announceStop) {
                     localizedContext.showNotification(
                         message = getString(R.string.toast_services_stop),
                         type = AppNotificationType.SUCCESS,

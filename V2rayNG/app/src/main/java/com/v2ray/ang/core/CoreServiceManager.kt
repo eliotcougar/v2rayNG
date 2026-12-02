@@ -44,6 +44,7 @@ import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 object CoreServiceManager {
 
@@ -57,6 +58,7 @@ object CoreServiceManager {
     // The daemon owns native shutdown even when Android is destroying the service instance.
     private val stopScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val stopping = AtomicBoolean(false)
+    private val restartStopFeedback = RestartStopFeedback<Service>()
 
     @Volatile
     private var isReloading = false
@@ -196,6 +198,7 @@ object CoreServiceManager {
     fun stopCoreLoop(): Boolean {
         val service = getService() ?: return false
         if (!stopping.compareAndSet(false, true)) return true
+        val announceStop = restartStopFeedback.shouldAnnounceStop(service)
 
         val wasRunning = try {
             connectionTestScope.coroutineContext.cancelChildren()
@@ -235,7 +238,7 @@ object CoreServiceManager {
                 // A replacement service may have started while native shutdown was in flight.
                 if (getService() === service && !isRunning()) {
                     val event = if (stopped) AppConfig.MSG_STATE_STOP_SUCCESS else AppConfig.MSG_STATE_NOT_RUNNING
-                    MessageHelper.sendMsg2UI(service, event, stopped)
+                    MessageHelper.sendMsg2UI(service, event, stopped && announceStop)
                 }
             } finally {
                 stopping.set(false)
@@ -518,9 +521,10 @@ object CoreServiceManager {
                     val pendingResult = goAsync()
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
-                            serviceControl.stopService()
+                            val service = serviceControl.getService()
+                            restartStopFeedback.requestRestartStop(service, serviceControl::stopService)
                             delay(500L)
-                            LauncherManager.startService(serviceControl.getService())
+                            LauncherManager.startService(service)
                         } finally {
                             pendingResult.finish()
                         }
@@ -551,4 +555,21 @@ object CoreServiceManager {
 internal suspend fun stopCoreAndConfirm(stop: suspend () -> Unit, isRunning: () -> Boolean): Boolean {
     stop()
     return !isRunning()
+}
+
+/** A restart suppresses feedback for the outgoing service's shutdown only. */
+internal class RestartStopFeedback<T : Any> {
+    private val restartingService = AtomicReference<T?>(null)
+
+    fun requestRestartStop(service: T, requestStop: () -> Unit) {
+        restartingService.set(service)
+        try {
+            requestStop()
+        } catch (error: Exception) {
+            restartingService.compareAndSet(service, null)
+            throw error
+        }
+    }
+
+    fun shouldAnnounceStop(service: T): Boolean = !restartingService.compareAndSet(service, null)
 }

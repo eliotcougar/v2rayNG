@@ -39,4 +39,29 @@ class CoreStopConfirmationTest {
         }
         assertSame(error, result.exceptionOrNull())
     }
+
+    @Test
+    fun restartSuppressesOnlyTheOutgoingServicesStopFeedback() {
+        val feedback = RestartStopFeedback<Any>()
+        val outgoing = Any()
+        val replacement = Any()
+
+        feedback.requestRestartStop(outgoing) {}
+
+        assertTrue(feedback.shouldAnnounceStop(replacement))
+        assertFalse(feedback.shouldAnnounceStop(outgoing))
+        assertTrue(feedback.shouldAnnounceStop(outgoing))
+    }
+
+    @Test
+    fun failedRestartRequestDoesNotSilenceALaterDisconnect() {
+        val feedback = RestartStopFeedback<Any>()
+        val service = Any()
+        val error = IllegalStateException("Stop request failed")
+
+        val result = runCatching { feedback.requestRestartStop(service) { throw error } }
+
+        assertSame(error, result.exceptionOrNull())
+        assertTrue(feedback.shouldAnnounceStop(service))
+    }
 }
