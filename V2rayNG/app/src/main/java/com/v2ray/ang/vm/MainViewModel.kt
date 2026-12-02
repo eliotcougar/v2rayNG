@@ -28,6 +28,7 @@ import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
+import com.v2ray.ang.ui.mobile.compose.ReorderCommand
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
@@ -47,8 +48,11 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -497,9 +501,13 @@ class MainViewModel(
     }
 
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
+        mutableServerGroupState(groupId).value = buildGroupUiState(groupId, servers)
+    }
+
+    private fun buildGroupUiState(groupId: String, servers: List<ServersCache>): ServerGroupUiState {
         val keyword = uiState.value.searchQuery.trim()
         val filteredServers = applyKeywordFilter(servers, keyword)
-        mutableServerGroupState(groupId).value = ServerGroupUiState(
+        return ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, filteredServers),
             isFiltered = keyword.isNotEmpty()
@@ -873,6 +881,17 @@ class MainViewModel(
         _uiState.update { it.copy(selectedGuid = guid) }
     }
 
+    internal fun moveServer(groupId: String, guid: String, command: ReorderCommand, onSaved: () -> Unit): Boolean {
+        val servers = groupUiFlows[groupId]?.value?.servers ?: return false
+        val fromPosition = servers.indexOfFirst { it.guid == guid }
+        val toPosition = command.targetIndex(fromPosition, servers.size) ?: return false
+        val write = moveServer(MainAction.MoveServer(groupId, guid, servers[toPosition].guid)) ?: return false
+        viewModelScope.launch {
+            if (write.await()) onSaved()
+        }
+        return true
+    }
+
     fun refreshSelectedGuid() {
         _uiState.update { it.copy(selectedGuid = getSelectServer()) }
     }
@@ -889,15 +908,15 @@ class MainViewModel(
         }
     }
 
-    private fun moveServer(action: MainAction.MoveServer) {
+    internal fun moveServer(action: MainAction.MoveServer): Deferred<Boolean>? {
         val groupId = action.groupId
-        val groupFlow = groupUiFlows[groupId] ?: return
+        val groupFlow = groupUiFlows[groupId] ?: return null
         val current = groupFlow.value
-        if (!current.canReorder(groupId, uiState.value.searchQuery)) return
-        groupFlow.value = current.moveServer(action.fromGuid, action.toGuid) ?: return
-        // Keep immediate D-pad feedback, but apply queued moves by GUID to the stored index.
+        if (!current.canReorder(groupId, uiState.value.searchQuery)) return null
+        groupFlow.value = current.moveServer(action.fromGuid, action.toGuid) ?: return null
+        // Update the visible list immediately and apply queued moves to the stored index by GUID.
         val previousPersistenceJob = serverOrderPersistenceJobs[groupId]
-        serverOrderPersistenceJobs[groupId] = viewModelScope.launch {
+        val write = viewModelScope.async(start = CoroutineStart.LAZY) {
             previousPersistenceJob?.join()
             val saved = withContext(ioDispatcher) {
                 try {
@@ -916,11 +935,29 @@ class MainViewModel(
                     false
                 }
             }
-            if (serverOrderPersistenceJobs[groupId] == coroutineContext[Job]) {
-                serverOrderPersistenceJobs.remove(groupId)
-                if (!saved) setupGroupTab(forceRefresh = true)
+            if (!saved) toastError(R.string.toast_failure)
+
+            // Only the last queued move publishes the current persisted membership and order.
+            val thisJob = currentCoroutineContext()[Job]
+            if (serverOrderPersistenceJobs[groupId] === thisJob) {
+                try {
+                    val persisted = withContext(ioDispatcher) {
+                        buildGroupUiState(groupId, loadGroup(groupId, forceRefresh = true))
+                    }
+                    if (serverOrderPersistenceJobs[groupId] === thisJob) groupFlow.value = persisted
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to reload profile order for group: $groupId", error)
+                } finally {
+                    if (serverOrderPersistenceJobs[groupId] === thisJob) serverOrderPersistenceJobs.remove(groupId)
+                }
             }
+            saved
         }
+        serverOrderPersistenceJobs[groupId] = write
+        write.start()
+        return write
     }
 
     // ---------- Testing ----------
