@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -123,12 +128,18 @@ internal fun TvFormTextField(
             keyboardOptions = keyboardOptions,
             lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
             isError = isError,
+            shape = RoundedCornerShape(12.dp),
+            // The passive target shares focus interactions with the field. Let the field draw
+            // the tint behind its text rather than painting it on the overlaid click target.
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = if (editing) Color.Transparent else MaterialTheme.colorScheme.primaryContainer
+            ),
             interactionSource = editor.interactionSource
         )
         if (!editing) {
             Box(
                 Modifier.matchParentSize().then(modifier).then(passiveModifier)
-                    .dpadFocusOutline(editor.passiveFocusRequester)
+                    .focusRequester(editor.passiveFocusRequester)
                     .semantics {
                         contentDescription = label
                         if (announceValue && input.text.isNotBlank()) stateDescription = input.text.toString()
