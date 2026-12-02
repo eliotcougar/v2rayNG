@@ -22,7 +22,8 @@
     <string name="toast_permission_denied_notification">Permissão de notificação negada</string>
     <string name="notification_action_more">Toque para mais</string>
     <string name="toast_services_start">Iniciando serviço</string>
-    <string name="toast_services_stop">Parando serviço</string>
+    <string name="toast_services_stop">Serviço encerrado</string>
+    <string name="acc_service_started_connected_to">Serviço iniciado com sucesso. Agora conectado a %1$s.</string>
     <string name="toast_services_success">Serviço iniciado com sucesso</string>
     <string name="toast_services_failure">Falha ao iniciar o serviço</string>
 
