@@ -33,11 +33,22 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun saveWebDavConfig(config: WebDavConfig) {
-        launchLoading {
-            withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
-            _webDavConfig.value = config
-            toastSuccess(R.string.toast_success)
-        }
+        MmkvManager.encodeWebDavConfig(config)
+        onWebDavConfigSaved(config)
+    }
+
+    internal fun saveWebDavConfigInBackground(config: WebDavConfig) = launchLoading {
+        withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
+        onWebDavConfigSaved(config)
+    }
+
+    internal suspend fun reloadWebDavConfig() {
+        _webDavConfig.value = withContext(Dispatchers.IO) { MmkvManager.decodeWebDavConfig() }
+    }
+
+    private fun onWebDavConfigSaved(config: WebDavConfig) {
+        _webDavConfig.value = config
+        toastSuccess(R.string.toast_success)
     }
 
     fun cleanupProfileStorage() {
@@ -237,13 +248,9 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 }
 
                 val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
-                if (count <= 0) return@withContext false
-
-                // Backup and Restore can stay open after MMKV replaces its cached settings.
-                _webDavConfig.value = MmkvManager.decodeWebDavConfig()
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
-                true
+                count > 0
             } finally {
                 backupDir.deleteRecursively()
             }

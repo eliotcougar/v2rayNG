@@ -27,7 +27,10 @@ class TvBackupActivity : HelperBaseComponentActivity() {
                 viewModel.viewModelEvent.collect { event ->
                     when (event) {
                         is BackupViewModel.BackupViewModelEvent.ShareFile -> shareFile(event.filePath)
-                        BackupViewModel.BackupViewModelEvent.RestoreSuccess -> SettingsManager.initApp(this@TvBackupActivity)
+                        BackupViewModel.BackupViewModelEvent.RestoreSuccess -> {
+                            viewModel.reloadWebDavConfig()
+                            SettingsManager.initApp(this@TvBackupActivity)
+                        }
                     }
                 }
             }
@@ -40,7 +43,7 @@ class TvBackupActivity : HelperBaseComponentActivity() {
         val config by viewModel.webDavConfig.collectAsStateWithLifecycle()
         TvBackupScreen(loading, config, onBack = ::finish, onBackup = ::backup, onRestore = ::restore,
             onShare = { viewModel.shareBackup(cacheDir, getString(R.string.app_name)) },
-            onRepair = viewModel::cleanupProfileStorage, onSaveWebDav = viewModel::saveWebDavConfig)
+            onRepair = viewModel::cleanupProfileStorage, onSaveWebDav = { viewModel.saveWebDavConfigInBackground(it) })
     }
 
     private fun backup(location: TvBackupLocation) {
