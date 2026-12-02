@@ -65,6 +65,7 @@ internal fun TvReleaseNotesDialog(result: CheckUpdateResult, onDismiss: () -> Un
     val text = result.releaseNotes.orEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.padding(vertical = 24.dp),
         title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion.orEmpty())) },
         text = if (text.isBlank()) null else ({
             Box(
