@@ -1,14 +1,18 @@
 package com.v2ray.ang.ui.tv.server
 
+import androidx.compose.foundation.border
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -24,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -56,8 +61,8 @@ internal fun TvPolicyGroupForm(
 ) {
     val profile = source.profile
     val strategies = stringArrayResource(R.array.policy_group_type)
-    var remarks by rememberSaveable { mutableStateOf(profile?.remarks.orEmpty()) }
-    var filter by rememberSaveable { mutableStateOf(profile?.policyGroupFilter.orEmpty()) }
+    val remarks = rememberTextFieldState(profile?.remarks.orEmpty())
+    val filter = rememberTextFieldState(profile?.policyGroupFilter.orEmpty())
     var type by rememberSaveable { mutableStateOf(profile?.policyGroupType?.toIntOrNull()?.takeIf { it in strategies.indices } ?: 0) }
     var subscription by rememberSaveable {
         val id = if (profile == null) groupId else profile.policyGroupSubscriptionId
@@ -68,7 +73,7 @@ internal fun TvPolicyGroupForm(
             !BalancerStrategyType.from(profile.policyGroupType).supportsObservatory)
     }
     var fallback by rememberSaveable { mutableStateOf(profile?.policyGroupFallbackTag.orEmpty()) }
-    var remarksError by rememberSaveable { mutableStateOf(false) }
+    var remarksError by rememberSaveable(remarks.text.toString()) { mutableStateOf(false) }
     val all = stringResource(R.string.filter_config_all)
     val pickMember = stringResource(R.string.server_proxy_chain_member_unselected)
     val fallbackOptions = remember(source.simpleProfileRemarks, pickMember) {
@@ -79,13 +84,14 @@ internal fun TvPolicyGroupForm(
     TvGroupEditorLayout(
         title = stringResource(R.string.title_policy_group_type), loading = loading, onBack = onBack,
         onSave = {
-            remarksError = remarks.isBlank()
+            val value = remarks.text.toString()
+            remarksError = value.isBlank()
             if (remarksError) remarksFocus.requestFocus()
-            else onSave(PolicyGroupDraft(remarks, filter, type, subscription, testOutbounds, fallback))
+            else onSave(PolicyGroupDraft(value, filter.text.toString(), type, subscription, testOutbounds, fallback))
         },
         onDelete = onDelete, deleteMessage = stringResource(R.string.confirm_delete_policy_group), itemName = profile?.remarks
     ) { back ->
-        TvGroupTextField(stringResource(R.string.server_lab_remarks), remarks, { remarks = it; remarksError = false }, back, remarksFocus, remarksError, "remarks")
+        TvGroupTextField(stringResource(R.string.server_lab_remarks), remarks, back, remarksFocus, remarksError, "remarks")
         TvGroupChoice(
             stringResource(R.string.title_policy_group_type), strategies.mapIndexed { i, label -> i.toString() to label },
             type.toString(), { type = it.toInt() }, back, "strategy"
@@ -94,7 +100,7 @@ internal fun TvPolicyGroupForm(
             stringResource(R.string.title_policy_group_subscription_id), listOf("" to all) + source.subscriptions,
             subscription, { subscription = it }, back, "subscription"
         )
-        TvGroupTextField(stringResource(R.string.title_policy_group_subscription_filter), filter, { filter = it }, back, focusId = "filter")
+        TvGroupTextField(stringResource(R.string.title_policy_group_subscription_filter), filter, back, focusId = "filter")
         if (BalancerStrategyType.from(type.toString()).supportsObservatory) {
             val test = remember { FocusRequester() }
             val tracking = LocalGroupEditorFocus.current?.track("test", test) ?: Modifier
@@ -106,7 +112,7 @@ internal fun TvPolicyGroupForm(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(stringResource(R.string.title_policy_group_test_outbounds))
-                Switch(testOutbounds, onCheckedChange = null, modifier = Modifier.clearAndSetSemantics {})
+                Switch(testOutbounds, onCheckedChange = null, modifier = Modifier.scale(0.65f).clearAndSetSemantics {})
             }
             if (testOutbounds) {
                 TvGroupChoice(stringResource(R.string.title_policy_group_fallback), fallbackOptions, fallback, { fallback = it }, back, "fallback", searchable = true)
@@ -121,8 +127,8 @@ internal fun TvProxyChainForm(
     onSave: (String, List<String>) -> Unit
 ) {
     val profile = source.profile
-    var remarks by rememberSaveable { mutableStateOf(profile?.remarks.orEmpty()) }
-    var remarksError by rememberSaveable { mutableStateOf(false) }
+    val remarks = rememberTextFieldState(profile?.remarks.orEmpty())
+    var remarksError by rememberSaveable(remarks.text.toString()) { mutableStateOf(false) }
     var members by rememberSaveable {
         mutableStateOf(ArrayList(profile?.proxyChainProfileList?.map(String::trim)?.filter(String::isNotEmpty) ?: listOf("", "")))
     }
@@ -147,13 +153,14 @@ internal fun TvProxyChainForm(
     TvGroupEditorLayout(
         title = stringResource(R.string.server_proxy_chain_members), loading = loading, onBack = onBack,
         onSave = {
-            remarksError = remarks.isBlank()
-            if (remarksError) remarksFocus.requestFocus() else onSave(remarks, members.toList())
+            val value = remarks.text.toString()
+            remarksError = value.isBlank()
+            if (remarksError) remarksFocus.requestFocus() else onSave(value, members.toList())
         },
         onDelete = onDelete, deleteMessage = stringResource(R.string.confirm_delete_profile), itemName = profile?.remarks
     ) { back ->
         val focus = checkNotNull(LocalGroupEditorFocus.current)
-        TvGroupTextField(stringResource(R.string.server_lab_remarks), remarks, { remarks = it; remarksError = false }, back, remarksFocus, remarksError, "remarks")
+        TvGroupTextField(stringResource(R.string.server_lab_remarks), remarks, back, remarksFocus, remarksError, "remarks")
         rowIds.forEachIndexed { index, id ->
             key(id) {
                 val row = targets.getOrPut(id, ::ChainFocus)
@@ -164,9 +171,11 @@ internal fun TvProxyChainForm(
                     rowIds = ArrayList(rowIds).apply { add(to, removeAt(from)) }
                     members = ArrayList(members).apply { add(to, removeAt(from)) }
                 }
+                val shape = RoundedCornerShape(12.dp)
+                val moveOutline = if (moving) Modifier.border(4.dp, MaterialTheme.colorScheme.secondary, shape) else Modifier
                 Surface(
-                    modifier = Modifier.fillMaxWidth().zIndex(if (moving) 1f else 0f).bringIntoViewRequester(row.bringIntoView),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().zIndex(if (moving) 1f else 0f).bringIntoViewRequester(row.bringIntoView).then(moveOutline),
+                    shape = shape,
                     color = if (moving) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     shadowElevation = if (moving) 8.dp else 0.dp
                 ) {
@@ -195,7 +204,8 @@ internal fun TvProxyChainForm(
                 rowIds = ArrayList(rowIds).apply { add(id) }
                 returnId = id
             },
-            modifier = focus.track("add", add).fillMaxWidth().focusProperties { start = back }.dpadFocusOutline(add, 24.dp)
+            modifier = focus.track("add", add).fillMaxWidth().heightIn(min = 48.dp).focusProperties { start = back }.dpadFocusOutline(add, 24.dp),
+            shape = RoundedCornerShape(24.dp)
         ) { Text(stringResource(R.string.tv_add_chain_member)) }
     }
 
