@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.accessibilityClickLabel
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 
@@ -63,8 +64,12 @@ fun MainTopBar(
                     Icon(painterResource(R.drawable.ic_arrow_back_24dp), contentDescription = stringResource(R.string.acc_back))
                 }
             } else {
-                IconButton(onClick = onMenuClick) {
-                    Icon(painterResource(R.drawable.ic_menu_24dp), contentDescription = stringResource(R.string.acc_open_menu))
+                val menuLabel = stringResource(R.string.acc_open_menu)
+                IconButton(
+                    onClick = onMenuClick,
+                    modifier = Modifier.accessibilityClickLabel(menuLabel),
+                ) {
+                    Icon(painterResource(R.drawable.ic_menu_24dp), contentDescription = menuLabel)
                 }
             }
         },
