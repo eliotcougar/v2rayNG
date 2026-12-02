@@ -41,6 +41,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
+import com.v2ray.ang.ui.tv.compose.TvChoiceDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadClickable
@@ -212,11 +213,18 @@ internal fun TvUserAssetScreen(
             returnTo = add
             onAdd(it)
         }, onDismiss = { panel = null; returnTo = add })
-        Panel.Source -> TvActionDialog(AppConfig.GEO_FILES_SOURCES, { it }, onSelected = {
-            panel = null
-            returnTo = sourceRow
-            if (it != source) onSetSource(it)
-        }, onDismiss = { panel = null; returnTo = sourceRow }, selectedIndex = AppConfig.GEO_FILES_SOURCES.indexOf(source))
+        Panel.Source -> TvChoiceDialog(
+            title = stringResource(R.string.asset_geo_files_sources),
+            choices = AppConfig.GEO_FILES_SOURCES,
+            selected = source,
+            text = { it },
+            onSelect = {
+                panel = null
+                returnTo = sourceRow
+                if (it != source) onSetSource(it)
+            },
+            onDismiss = { panel = null; returnTo = sourceRow }
+        )
         null -> Unit
     }
 
