@@ -576,4 +576,10 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Ilimitado</string>
 
+    <string name="connection_test_complete">Teste concluído</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d milissegundo</item>
+        <item quantity="other">%1$d milissegundos</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Conectado</string>
 </resources>
