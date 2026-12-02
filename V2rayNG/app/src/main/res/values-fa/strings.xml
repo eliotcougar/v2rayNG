@@ -466,6 +466,7 @@
     <string name="server_proxy_chain_members">اعضای زنجیره پروکسی</string>
     <string name="server_proxy_chain_pick_members">برای انتخاب عضو اینجا بزنید</string>
     <string name="server_proxy_chain_member_unselected">یک عضو را انتخاب کنید</string>
+    <string name="tv_add_chain_member">افزودن عضو زنجیره پروکسی</string>
     <string name="server_proxy_chain_members_unselected">لطفاً برای هر ردیف زنجیره یک عضو انتخاب کنید</string>
     <string name="server_proxy_chain_members_insufficient">تعداد اعضا کافی نیست</string>
     <string name="server_proxy_chain_members_invalid">اعضای نامعتبر زنجیره: %1$s</string>
@@ -563,7 +564,6 @@
     <string name="acc_share_log">اشتراک‌گذاری گزارش</string>
     <string name="acc_remove">حذف عضو زنجیره پروکسی</string>
     <string name="acc_add_member">افزودن عضو زنجیره پروکسی</string>
-    <string name="tv_add_chain_member">افزودن عضو زنجیره پروکسی</string>
     <string name="acc_start_scanner">شروع اسکنر QR</string>
     <string name="acc_stop_scanner">توقف اسکنر QR</string>
     <string name="acc_turn_torch_on">روشن کردن چراغ‌قوه</string>

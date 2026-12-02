@@ -464,6 +464,7 @@
     <string name="server_proxy_chain_members">Thành viên chuỗi proxy</string>
     <string name="server_proxy_chain_pick_members">Chạm vào đây để chọn thành viên</string>
     <string name="server_proxy_chain_member_unselected">Chọn một thành viên</string>
+    <string name="tv_add_chain_member">Thêm thành viên vào chuỗi proxy</string>
     <string name="server_proxy_chain_members_unselected">Vui lòng chọn thành viên cho từng hàng trong chuỗi</string>
     <string name="server_proxy_chain_members_insufficient">Không đủ thành viên</string>
     <string name="server_proxy_chain_members_invalid">Thành viên chuỗi không hợp lệ: %1$s</string>
@@ -561,7 +562,6 @@
     <string name="acc_share_log">Chia sẻ nhật ký</string>
     <string name="acc_remove">Xóa thành viên khỏi chuỗi proxy</string>
     <string name="acc_add_member">Thêm thành viên vào chuỗi proxy</string>
-    <string name="tv_add_chain_member">Thêm thành viên vào chuỗi proxy</string>
     <string name="acc_start_scanner">Khởi động trình quét mã QR</string>
     <string name="acc_stop_scanner">Dừng trình quét mã QR</string>
     <string name="acc_turn_torch_on">Bật đèn pin</string>

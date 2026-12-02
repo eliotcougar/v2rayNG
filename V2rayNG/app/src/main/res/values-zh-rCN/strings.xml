@@ -464,6 +464,7 @@
     <string name="server_proxy_chain_members">代理链成员</string>
     <string name="server_proxy_chain_pick_members">点此选择成员</string>
     <string name="server_proxy_chain_member_unselected">请选择成员</string>
+    <string name="tv_add_chain_member">添加代理链成员</string>
     <string name="server_proxy_chain_members_unselected">请为链路中的每一行选择成员</string>
     <string name="server_proxy_chain_members_insufficient">成员数量不足</string>
     <string name="server_proxy_chain_members_invalid">无效的链路成员: %1$s</string>
@@ -561,7 +562,6 @@
     <string name="acc_share_log">分享日志</string>
     <string name="acc_remove">移除代理链成员</string>
     <string name="acc_add_member">添加代理链成员</string>
-    <string name="tv_add_chain_member">添加代理链成员</string>
     <string name="acc_start_scanner">启动二维码扫描器</string>
     <string name="acc_stop_scanner">停止二维码扫描器</string>
     <string name="acc_turn_torch_on">打开手电筒</string>
