@@ -184,7 +184,7 @@ internal fun TvProxyChainForm(
                             members[index].ifBlank { stringResource(R.string.server_proxy_chain_member_unselected) },
                             Modifier.weight(1f).then(focus.track(id, row.member)).focusRequester(row.member)
                                 .focusProperties { start = back; end = row.remove; up = previous?.member ?: remarksFocus; down = next?.member ?: add }
-                                .dpadFocusOutline(showFocus = !moving).dpadLongPressToMove(drag) { pickerId = id }
+                                .dpadFocusOutline(showFocus = !moving).dpadLongPressToMove(drag, onClick = { pickerId = id })
                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                         TvIconButton(
