@@ -579,7 +579,8 @@ class MainViewModel(
         return ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, filteredServers),
-            isFiltered = keyword.isNotEmpty()
+            isFiltered = keyword.isNotEmpty(),
+            totalServerCount = servers.size,
         )
     }
 

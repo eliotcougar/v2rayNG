@@ -89,6 +89,7 @@ internal data class ServerGroupUiState(
     val servers: List<ServersCache> = emptyList(),
     val rows: List<ServerRowUiModel> = emptyList(),
     val isFiltered: Boolean = false,
+    val totalServerCount: Int = servers.size,
 ) {
     fun canReorder(groupId: String, searchQuery: String): Boolean =
         groupId.isNotEmpty() && searchQuery.isEmpty() && !isFiltered
@@ -98,7 +99,7 @@ internal data class ServerGroupUiState(
         val from = servers.indexOfFirst { it.guid == fromGuid }
         val to = servers.indexOfFirst { it.guid == toGuid }
         if (from == to || from < 0 || to < 0) return null
-        return ServerGroupUiState(
+        return copy(
             servers = servers.toMutableList().apply { moveItem(from, to) },
             rows = rows.toMutableList().apply { moveItem(from, to) }
         )
