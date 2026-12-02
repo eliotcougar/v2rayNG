@@ -577,4 +577,21 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Ilimitado</string>
 
+    <string name="acc_last_updated">Última atualização em %1$s</string>
+    <string name="acc_subscription_update_on">A atualização está ativada</string>
+    <string name="acc_subscription_update_off">A atualização está desativada</string>
+    <string name="acc_enable_subscription_update">Ativar atualização</string>
+    <string name="acc_disable_subscription_update">Desativar atualização</string>
+    <string name="acc_enable_subscription_auto_update">Ativar atualização automática periódica</string>
+    <string name="acc_disable_subscription_auto_update">Desativar atualização automática periódica</string>
+    <string name="acc_subscription_auto_update_enabled">Atualização automática periódica ativada</string>
+    <string name="acc_subscription_auto_update_disabled">Atualização automática periódica desativada</string>
+    <string name="acc_unnamed_subscription">Sem nome.</string>
+    <string name="acc_edit_named">Editar %1$s</string>
+    <string name="acc_delete_named">Excluir %1$s</string>
+    <string name="acc_move_to_top">Mover para o início</string>
+    <string name="acc_move_up">Mover para cima</string>
+    <string name="acc_move_down">Mover para baixo</string>
+    <string name="acc_move_to_bottom">Mover para o fim</string>
+    <string name="acc_moved">Movido</string>
 </resources>
