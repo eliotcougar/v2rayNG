@@ -6,23 +6,26 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.RulesetItem
-import com.v2ray.ang.dto.entities.ensureUniqueIds
 import com.v2ray.ang.enums.RoutingType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.ui.mobile.compose.ReorderCommand
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RoutingSettingsViewModel(application: Application) : BaseViewModel(application) {
-    private val rulesets: MutableList<RulesetItem> = mutableListOf()
+    private val changes = Mutex()
 
     private val _rulesetsFlow = MutableStateFlow<List<RulesetItem>>(emptyList())
     val rulesetsFlow: StateFlow<List<RulesetItem>> = _rulesetsFlow.asStateFlow()
@@ -30,49 +33,60 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     private val _domainStrategy = MutableStateFlow(loadDomainStrategy())
     val domainStrategy: StateFlow<String> = _domainStrategy.asStateFlow()
 
-    private fun loadDomainStrategy(): String {
-        val strategies = localizedContext.resources.getStringArray(R.array.routing_domain_strategy)
-        return MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY) ?: strategies.first()
-    }
+    private fun loadDomainStrategy(): String =
+        MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY)
+            ?: localizedContext.resources.getStringArray(R.array.routing_domain_strategy).first()
 
     fun setDomainStrategy(value: String) {
         MmkvManager.encodeSettings(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY, value)
         _domainStrategy.value = value
     }
 
-    fun getAll(): List<RulesetItem> = rulesets.toList()
+    fun getAll(): List<RulesetItem> = _rulesetsFlow.value
 
-    fun reload() {
-        val loaded = MmkvManager.decodeRoutingRulesets() ?: mutableListOf()
-        if (loaded.ensureUniqueIds()) MmkvManager.encodeRoutingRulesets(loaded)
-        rulesets.clear()
-        rulesets.addAll(loaded)
-        _rulesetsFlow.value = rulesets.toList()
-    }
-
-    fun update(position: Int, item: RulesetItem) {
-        if (position in rulesets.indices) {
-            rulesets[position] = item
-            SettingsManager.saveRoutingRuleset(position, item)
-            _rulesetsFlow.value = rulesets.toList()
+    suspend fun reload() = changes.withLock {
+        _rulesetsFlow.value = withContext(Dispatchers.IO) {
+            MmkvManager.decodeRoutingRulesetsForEditing().orEmpty()
         }
     }
 
-    fun move(fromPosition: Int, toPosition: Int) {
-        if (rulesets.moveItem(fromPosition, toPosition)) {
-            MmkvManager.encodeRoutingRulesets(rulesets)
-            _rulesetsFlow.value = rulesets.toList()
+    suspend fun setEnabled(ruleId: String, enabled: Boolean) = changeRulesets {
+        val rule = firstOrNull { it.id == ruleId } ?: return@changeRulesets false
+        if (rule.enabled == enabled) return@changeRulesets false
+        rule.enabled = enabled
+        true
+    }
+
+    suspend fun move(fromId: String, toId: String): Boolean = changeRulesets {
+        moveItem(indexOfFirst { it.id == fromId }, indexOfFirst { it.id == toId })
+    }
+
+    internal suspend fun move(ruleId: String, command: ReorderCommand): Boolean = changeRulesets {
+        val from = indexOfFirst { it.id == ruleId }
+        val to = command.targetIndex(from, size) ?: return@changeRulesets false
+        moveItem(from, to)
+    }
+
+    suspend fun remove(ruleId: String) = changes.withLock {
+        _rulesetsFlow.value = withContext(Dispatchers.IO) {
+            MmkvManager.removeRoutingRuleset(ruleId)
         }
     }
 
     fun importPredefined(type: RoutingType) {
         launchLoading {
             try {
-                withContext(Dispatchers.IO) {
+                val restored = withContext(Dispatchers.IO) {
                     SettingsManager.resetRoutingRulesetsFromPresets(app, type)
                 }
-                reload()
-                toastSuccess(R.string.toast_success)
+                if (restored) {
+                    reload()
+                    toastSuccess(R.string.toast_success)
+                } else {
+                    toastError(R.string.toast_failure)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import predefined ruleset", e)
                 toastError(R.string.toast_failure)
@@ -98,6 +112,13 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
             Utils.setClipboard(app, JsonUtil.toJson(rulesetList))
             toastSuccess(R.string.toast_success)
         }
+    }
+
+    private suspend fun changeRulesets(change: MutableList<RulesetItem>.() -> Boolean): Boolean = changes.withLock {
+        val saved = withContext(Dispatchers.IO) { MmkvManager.changeRoutingRulesets(change) }
+            ?: return@withLock false
+        _rulesetsFlow.value = saved
+        true
     }
 
     fun importRulesets(content: String?) {
