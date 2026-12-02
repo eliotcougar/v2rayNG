@@ -374,7 +374,10 @@ fun ServerGroupScreen(
         DeleteConfirmDialog(
             message = stringResource(R.string.confirm_delete_policy_group),
             itemName = initialRemarks,
-            onConfirm = onDelete,
+            onConfirm = {
+                showDeleteConfirm = false
+                onDelete()
+            },
             onDismiss = { showDeleteConfirm = false }
         )
     }
