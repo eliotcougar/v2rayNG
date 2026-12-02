@@ -589,6 +589,17 @@
     <string name="acc_unnamed_subscription">Sem nome.</string>
     <string name="acc_edit_named">Editar %1$s</string>
     <string name="acc_delete_named">Excluir %1$s</string>
+    <string name="acc_routing_rule_summary">%1$s. %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s. Bloqueada</string>
+    <string name="acc_routing_rule_blocked">é bloqueado</string>
+    <string name="acc_routing_rule_routed_through">roteado por %1$s</string>
+    <string name="acc_routing_rule_routed_directly">roteado diretamente</string>
+    <string name="acc_routing_rule_enabled">A regra está ativada</string>
+    <string name="acc_routing_rule_disabled">A regra está desativada</string>
+    <string name="acc_enable_routing_rule">Ativar regra</string>
+    <string name="acc_disable_routing_rule">Desativar regra</string>
+    <string name="acc_edit_routing_rule_named">Editar %1$s</string>
+    <string name="acc_delete_routing_rule_named">Excluir %1$s</string>
     <string name="acc_move_to_top">Mover para o início</string>
     <string name="acc_move_up">Mover para cima</string>
     <string name="acc_move_down">Mover para baixo</string>
