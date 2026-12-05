@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.RemoteControlManager
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.vm.UrlSchemeAction
+import com.v2ray.ang.vm.UrlSchemeState
+import com.v2ray.ang.vm.UrlSchemeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job

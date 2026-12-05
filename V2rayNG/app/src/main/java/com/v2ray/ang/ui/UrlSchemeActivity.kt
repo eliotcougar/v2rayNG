@@ -33,10 +33,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.ui.base.BaseComponentActivity
-import com.v2ray.ang.ui.main.MainActivity
-import com.v2ray.ang.ui.main.TvMainActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.main.MainActivity
+import com.v2ray.ang.ui.tv.main.TvMainActivity
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.vm.UrlSchemeAction
+import com.v2ray.ang.vm.UrlSchemeState
+import com.v2ray.ang.vm.UrlSchemeViewModel
 
 class UrlSchemeActivity : BaseComponentActivity() {
 
