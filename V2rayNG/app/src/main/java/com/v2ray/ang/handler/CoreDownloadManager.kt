@@ -12,7 +12,10 @@ import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import okhttp3.Headers
+import okio.buffer
+import okio.source
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -30,6 +33,7 @@ internal object CoreDownloadManager {
     private const val CACHE_DIRECTORY = "core_url_downloads"
     private const val COMPLETION_GRACE_MILLIS = 5_000L
     private const val STALE_FILE_AGE_MILLIS = 60 * 60 * 1_000L
+    private const val MAX_TEXT_RESPONSE_BYTES = 4L * 1024 * 1024
 
     private data class Response(val file: File, val headers: Headers)
 
@@ -41,7 +45,7 @@ internal object CoreDownloadManager {
     ): CoreFetchResult<String> = when (val result = fetch(context, request, includeDefaultUserAgent)) {
         is CoreFetchResult.Success -> {
             try {
-                val content = result.value.file.readText()
+                val content = readTextResponse(result.value.file)
                 onResponseHeaders?.invoke(result.value.headers)
                 CoreFetchResult.Success(content)
             } catch (e: Exception) {
@@ -152,6 +156,14 @@ internal object CoreDownloadManager {
     }
 
     private fun shouldUseCore(): Boolean = SettingsManager.shouldUseCoreForAppRequests()
+
+    internal fun readTextResponse(file: File): String = file.source().buffer().use { source ->
+        // The native file API also serves large assets. Apply the text cap before decoding.
+        if (source.request(MAX_TEXT_RESPONSE_BYTES + 1L)) {
+            throw IOException("Core text response exceeds the 4 MiB limit")
+        }
+        source.readUtf8()
+    }
 
     internal fun parseResponseHeaders(headersJson: String?): Headers {
         val headers = Headers.Builder()

@@ -5,7 +5,11 @@ import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import okhttp3.Headers
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.io.IOException
 
 class SubscriptionDownloadTest {
     private val request = UrlContentRequest(
@@ -14,6 +18,17 @@ class SubscriptionDownloadTest {
         proxyUsername = "user",
         proxyPassword = "password",
     )
+
+    @Test
+    fun nativeTextResponseLimitCountsUtf8Bytes(@TempDir directory: File) {
+        val file = File(directory, "response")
+        val text = "é".repeat(2 * 1024 * 1024)
+        file.writeText(text)
+        assertEquals(text, CoreDownloadManager.readTextResponse(file))
+
+        file.appendText("a")
+        assertThrows(IOException::class.java) { CoreDownloadManager.readTextResponse(file) }
+    }
 
     @Test
     fun coreResponsePreservesSubscriptionMetadataWithoutHttpFallback() {
