@@ -1,5 +1,6 @@
 package com.v2ray.ang.dto
 
+import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
@@ -110,7 +111,9 @@ data class V2rayConfig(
 
         data class StreamSettingsBean(
             var network: String? = AppConfig.DEFAULT_NETWORK,
+            var method: String? = null,
             var security: String? = null,
+            var rawSettings: TcpSettingsBean? = null,
             var tcpSettings: TcpSettingsBean? = null,
             var kcpSettings: KcpSettingsBean? = null,
             var wsSettings: WsSettingsBean? = null,
@@ -123,6 +126,7 @@ data class V2rayConfig(
             var grpcSettings: GrpcSettingsBean? = null,
             var hysteriaSettings: HysteriaSettingsBean? = null,
             var masqueSettings: MasqueSettingsBean? = null,
+            var xdriveSettings: XdriveSettingsBean? = null,
             var finalmask: Any? = null,
             val dsSettings: Any? = null,
             var sockopt: SockoptBean? = null
@@ -201,6 +205,7 @@ data class V2rayConfig(
                 var mark: Int? = null,
                 var dialerProxy: String? = null,
                 var domainStrategy: String? = null,
+                var addressPortStrategy: String? = null,
                 var happyEyeballs: HappyEyeballsBean? = null,
             )
 
@@ -226,6 +231,10 @@ data class V2rayConfig(
                 var echConfigList: String? = null,
                 var verifyPeerCertByName: String? = null,
                 var pinnedPeerCertSha256: String? = null,
+                val rejectUnknownSni: Boolean? = null,
+                val curvePreferences: List<String>? = null,
+                val echSockopt: SockoptBean? = null,
+                val useSystemCA: Boolean? = null,
                 // REALITY settings
                 var publicKey: String? = null,
                 var shortId: String? = null,
@@ -266,6 +275,43 @@ data class V2rayConfig(
                     var privateKey: String,
                     var publicKey: String,
                     var address: List<String>
+                )
+            }
+
+            /**
+             * Mirrors Xray-core `XDriveConfig` (infra/conf/transport_method.go). Every field is
+             * optional so that a user-supplied extra JSON object can be deserialized into it.
+             */
+            data class XdriveSettingsBean(
+                var service: String? = null,
+                var remoteFolder: String? = null,
+                var secrets: List<String>? = null,
+                var segmentBytes: Int? = null,
+                var flushIntervalMs: Int? = null,
+                var pollIntervalMs: Int? = null,
+                var maxPollIntervalMs: Int? = null,
+                var sessionTtlSeconds: Int? = null,
+                var concurrency: Int? = null,
+                var eagerWindowMs: Int? = null,
+                var holeTimeoutMs: Int? = null,
+                var template: JsonObject? = null,
+                var s3: S3Bean? = null,
+                var xmux: XmuxSettingsBean? = null
+            ) {
+                data class S3Bean(
+                    var endpoint: String? = null,
+                    var region: String? = null,
+                    var bucket: String? = null,
+                    var pathStyle: Boolean? = null
+                )
+
+                data class XmuxSettingsBean(
+                    var maxConnections: Any? = null,
+                    var maxConcurrency: Any? = null,
+                    var cMaxReuseTimes: Any? = null,
+                    var hMaxRequestTimes: Any? = null,
+                    var hMaxReusableSecs: Any? = null,
+                    var hKeepAlivePeriod: Any? = null
                 )
             }
 
@@ -357,7 +403,9 @@ data class V2rayConfig(
         val clientIp: String? = null,
         val disableCache: Boolean? = null,
         val queryStrategy: String? = null,
-        val enableParallelQuery: Boolean? = null,
+        val disableFallbackIfMatch: Boolean? = null,
+        var serveStale: Boolean? = null,
+        var enableParallelQuery: Boolean? = null,
         val tag: String? = null
     ) {
         data class ServersBean(
