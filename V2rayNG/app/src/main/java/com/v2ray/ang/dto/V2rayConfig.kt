@@ -70,7 +70,6 @@ data class V2rayConfig(
         var settings: OutSettingsBean? = null,
         var streamSettings: StreamSettingsBean? = null,
         val sendThrough: String? = null,
-        var mux: MuxBean? = MuxBean(false),
         var targetStrategy: String? = null
     ) {
         data class OutSettingsBean(
@@ -89,6 +88,7 @@ data class V2rayConfig(
             var encryption: String? = null,
             /*VLESS*/
             var flow: String? = null,
+            var multiplex: MultiplexBean? = null,
             /*Trojan/Shadowsocks*/
             var password: String? = null,
             /*Shadowsocks*/
@@ -361,11 +361,10 @@ data class V2rayConfig(
             }
         }
 
-        data class MuxBean(
-            var enabled: Boolean,
-            var concurrency: Int? = null,
-            var xudpConcurrency: Int? = null,
-            var xudpProxyUDP443: String? = null,
+        data class MultiplexBean(
+            val concurrency: Int,
+            val xudpConcurrency: Int,
+            val xudpProxyUDP443: String,
         )
 
         fun getServerAddress(): String? {
