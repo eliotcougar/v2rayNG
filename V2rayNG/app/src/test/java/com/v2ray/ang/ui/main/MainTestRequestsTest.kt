@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -8,6 +9,25 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MainTestRequestsTest {
+    @Test
+    fun currentResultCanBeEnrichedUntilCancelledOrReplaced() {
+        val requests = MainTestRequests()
+        val first = requests.beginCurrent()
+        assertTrue(requests.acceptCurrentResult(first))
+        assertFalse(requests.isTesting)
+        assertTrue(requests.acceptCurrentResult(first))
+        assertFalse(requests.completeCurrent(first))
+        assertFalse(requests.acceptCurrentResult(first))
+
+        val second = requests.beginCurrent()
+        assertFalse(requests.acceptCurrentResult(first))
+        assertFalse(requests.completeCurrent(first))
+        assertTrue(requests.isTesting)
+        assertTrue(requests.completeCurrent(second))
+        assertFalse(requests.isTesting)
+        assertFalse(requests.acceptCurrentResult(second))
+    }
+
     @Test
     fun onlyTheLatestCurrentRequestCanFinishOnce() {
         val requests = MainTestRequests()

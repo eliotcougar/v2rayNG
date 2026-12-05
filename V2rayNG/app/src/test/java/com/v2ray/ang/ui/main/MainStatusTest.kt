@@ -1,4 +1,4 @@
-package com.v2ray.ang.ui.main
+package com.v2ray.ang.ui.mobile.main
 
 import com.v2ray.ang.dto.ConnectionTestResult
 import org.junit.jupiter.api.Assertions.assertEquals
