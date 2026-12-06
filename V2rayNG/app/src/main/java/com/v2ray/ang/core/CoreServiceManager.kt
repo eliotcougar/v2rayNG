@@ -70,6 +70,8 @@ object CoreServiceManager {
     @Volatile private var runningProfileGuid = ""
     private val networkResetMutex = Mutex()
     private val coreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val coreStopScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stopping = AtomicBoolean(false)
     private var policyRoutePollJob: Job? = null
     private var activeOutboundPollJob: Job? = null
     private val networkTransitions = AtomicInteger(0)
@@ -373,6 +375,7 @@ object CoreServiceManager {
      * Starts the V2Ray core service.
      */
     fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
+        if (stopping.get()) return false
         if (isRunning()) {
             LogUtil.w(AppConfig.TAG, "StartCore-Manager: Core already running")
             return false
@@ -498,6 +501,9 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
+        val service = getService() ?: return false
+        if (!stopping.compareAndSet(false, true)) return true
+        val profileId = runningProfileGuid
         stopActiveOutboundPolling()
         coreRecoveryEnabled.set(false)
         primaryPolicyBalancerAvailable.set(false)
@@ -508,17 +514,6 @@ object CoreServiceManager {
         coreScope.coroutineContext.cancelChildren()
         networkMonitor?.unregister()
         networkMonitor = null
-        val service = getService() ?: return false
-
-        if (isRunning()) {
-            coreScope.launch {
-                try {
-                    coreController.stopLoop()
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
-                }
-            }
-        }
 
         // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")
@@ -527,7 +522,6 @@ object CoreServiceManager {
             browserDialer = null
         }
 
-        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
 
         try {
@@ -541,6 +535,22 @@ object CoreServiceManager {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister system receiver", e)
         }
 
+        coreStopScope.launch {
+            try {
+                // StopLoop waits for an in-flight native reset even while IsRunning is false.
+                coreController.stopLoop()
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
+            } catch (error: Exception) {
+                LogUtil.e(
+                    AppConfig.TAG,
+                    "Core lifecycle failure: mode=${service.javaClass.simpleName} phase=stop " +
+                        "profileId=$profileId operation=stop native core",
+                    error,
+                )
+            } finally {
+                stopping.set(false)
+            }
+        }
         return true
     }
 
