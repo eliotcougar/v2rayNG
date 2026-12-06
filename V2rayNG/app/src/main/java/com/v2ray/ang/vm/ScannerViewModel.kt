@@ -12,8 +12,11 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ScannerViewModel(application: Application) : BaseViewModel(application) {
@@ -24,6 +27,8 @@ class ScannerViewModel(application: Application) : BaseViewModel(application) {
 
     private val _scanState = MutableStateFlow(ScannerUiState.IDLE)
     val scanState: StateFlow<ScannerUiState> = _scanState.asStateFlow()
+    internal val isScanning = scanState.map { it == ScannerUiState.ACTIVE }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     fun startScan() {
         _scanState.value = ScannerUiState.ACTIVE

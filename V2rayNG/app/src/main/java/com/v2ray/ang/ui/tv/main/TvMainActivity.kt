@@ -20,6 +20,7 @@ import com.v2ray.ang.ui.tv.server.TvOutboundEditorActivity
 import com.v2ray.ang.ui.tv.server.TvGroupEditorActivity
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.tv.server.TvCustomEditorActivity
+import com.v2ray.ang.ui.tv.scanner.TvQrScanContract
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.ui.tv.backup.TvBackupActivity
@@ -47,12 +48,19 @@ class TvMainActivity : MainActivity() {
 
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
+    private val qrScanner = registerForActivityResult(TvQrScanContract()) { text ->
+        if (text != null) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
+    }
+
     override fun MainContent(mainViewModel: MainViewModel, onAction: (MainAction) -> Unit, onNavigate: (MainDestination) -> Unit) {
         val platform = LocalBringIntoViewSpec.current
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, { action ->
-                if (!openProfileEditor(action)) onAction(action)
+                when {
+                    action == MainAction.ImportQRcode -> qrScanner.launch(Unit)
+                    !openProfileEditor(action) -> onAction(action)
+                }
             }) { destination ->
                 when (destination) {
                     MainDestination.Routing -> startActivity(Intent(this, TvRoutingSettingActivity::class.java))
