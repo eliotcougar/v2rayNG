@@ -536,6 +536,7 @@
     <string name="server_proxy_chain_members">প্রক্সি চেইনের সদস্য</string>
     <string name="server_proxy_chain_pick_members">সদস্য বাছতে এখানে ট্যাপ করুন</string>
     <string name="server_proxy_chain_member_unselected">চেইনের সদস্য নির্বাচন করুন</string>
+    <string name="tv_add_chain_member">প্রক্সি চেইনে সদস্য যোগ করুন</string>
     <string name="server_proxy_chain_members_unselected">চেইনের প্রতিটি সারির জন্য সদস্য নির্বাচন করুন</string>
     <string name="server_proxy_chain_members_insufficient">পর্যাপ্ত সদস্য নেই</string>
     <string name="server_proxy_chain_members_invalid">অবৈধ চেইন সদস্য: %1$s</string>

@@ -472,6 +472,7 @@
     <string name="server_proxy_chain_members">Membros da cadeia de proxy</string>
     <string name="server_proxy_chain_pick_members">Toque aqui para escolher um membro</string>
     <string name="server_proxy_chain_member_unselected">Selecione um membro</string>
+    <string name="tv_add_chain_member">Adicionar membro à cadeia de proxies</string>
     <string name="server_proxy_chain_members_unselected">Selecione um membro para cada linha da cadeia</string>
     <string name="server_proxy_chain_members_insufficient">Membros insuficientes</string>
     <string name="server_proxy_chain_members_invalid">Membros da cadeia inválidos: %1$s</string>

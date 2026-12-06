@@ -546,6 +546,7 @@
     <string name="server_proxy_chain_members">Участники цепочки прокси</string>
     <string name="server_proxy_chain_pick_members">Нажмите здесь, чтобы выбрать участника</string>
     <string name="server_proxy_chain_member_unselected">Выбор участника</string>
+    <string name="tv_add_chain_member">Добавить участника цепочки прокси</string>
     <string name="server_proxy_chain_members_unselected">Выберите участника для каждого звена цепочки</string>
     <string name="server_proxy_chain_members_insufficient">Недостаточно участников</string>
     <string name="server_proxy_chain_members_invalid">Недопустимые участники цепочки: %1$s</string>

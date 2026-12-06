@@ -16,8 +16,9 @@ import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
 import com.v2ray.ang.ui.tv.perappproxy.TvPerAppProxyActivity
-import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.tv.server.TvOutboundEditorActivity
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
+import com.v2ray.ang.ui.tv.server.TvGroupEditorActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.vm.MainViewModel
@@ -26,7 +27,7 @@ import kotlin.math.roundToInt
 
 /** Owns only the TV presentation; activity results and actions are shared with the phone. */
 class TvMainActivity : MainActivity() {
-    private val outboundEditorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    private val profileEditor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val data = result.data ?: return@registerForActivityResult
         val action = data.getStringExtra(ProfileEditorResult.EXTRA_ACTION)
@@ -46,7 +47,7 @@ class TvMainActivity : MainActivity() {
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, { action ->
-                if (!openOutboundEditor(action)) onAction(action)
+                if (!openProfileEditor(action)) onAction(action)
             }) { destination ->
                 when (destination) {
                     MainDestination.Routing -> startActivity(Intent(this, TvRoutingSettingActivity::class.java))
@@ -60,15 +61,19 @@ class TvMainActivity : MainActivity() {
         }
     }
 
-    private fun openOutboundEditor(action: MainAction): Boolean {
+    private fun openProfileEditor(action: MainAction): Boolean {
         val type = when (action) {
             is MainAction.ImportManually -> EConfigType.fromInt(action.type)
             is MainAction.EditServer -> action.profile.configType
             else -> return false
         } ?: return false
-        if (!TvOutboundEditorActivity.supports(type)) return false
+        val screen = when {
+            type == EConfigType.POLICYGROUP || type == EConfigType.PROXYCHAIN -> TvGroupEditorActivity::class.java
+            TvOutboundEditorActivity.supports(type) -> TvOutboundEditorActivity::class.java
+            else -> return false
+        }
         val state = mainViewModel.uiState.value
-        outboundEditorLauncher.launch(Intent(this, TvOutboundEditorActivity::class.java).apply {
+        profileEditor.launch(Intent(this, screen).apply {
             putExtra("createConfigType", type.value)
             putExtra("subscriptionId", state.selectedGroupId)
             putExtra("guid", (action as? MainAction.EditServer)?.guid)

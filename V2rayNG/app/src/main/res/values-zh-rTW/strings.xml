@@ -531,6 +531,7 @@
     <string name="server_proxy_chain_members">代理鏈成員</string>
     <string name="server_proxy_chain_pick_members">點此選擇成員</string>
     <string name="server_proxy_chain_member_unselected">請選擇成員</string>
+    <string name="tv_add_chain_member">新增代理鏈成員</string>
     <string name="server_proxy_chain_members_unselected">請為代理鏈中的每一列選擇成員</string>
     <string name="server_proxy_chain_members_insufficient">成員數量不足</string>
     <string name="server_proxy_chain_members_invalid">無效的代理鏈成員：%1$s</string>

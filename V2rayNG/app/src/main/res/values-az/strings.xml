@@ -537,6 +537,7 @@
     <string name="server_proxy_chain_members">Proksi zənciri üzvləri</string>
     <string name="server_proxy_chain_pick_members">Üzv seçmək üçün bura toxunun</string>
     <string name="server_proxy_chain_member_unselected">Üzv seçin</string>
+    <string name="tv_add_chain_member">Proksi zənciri üzvü əlavə et</string>
     <string name="server_proxy_chain_members_unselected">Zəhmət olmasa hər zəncir sətri üçün bir üzv seçin</string>
     <string name="server_proxy_chain_members_insufficient">Kifayət qədər üzv yoxdur</string>
     <string name="server_proxy_chain_members_invalid">Yanlış zəncir üzvləri: %1$s</string>

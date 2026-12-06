@@ -536,6 +536,7 @@
     <string name="server_proxy_chain_members">Proxy chain members</string>
     <string name="server_proxy_chain_pick_members">Tap here to pick a member</string>
     <string name="server_proxy_chain_member_unselected">Select a member</string>
+    <string name="tv_add_chain_member">Add proxy chain member</string>
     <string name="server_proxy_chain_members_unselected">Please select a member for each chain row</string>
     <string name="server_proxy_chain_members_insufficient">Insufficient members</string>
     <string name="server_proxy_chain_members_invalid">Invalid chain members: %1$s</string>

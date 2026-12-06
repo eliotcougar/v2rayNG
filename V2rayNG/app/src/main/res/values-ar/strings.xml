@@ -556,6 +556,7 @@
     <string name="server_proxy_chain_members">أعضاء سلسلة الوكيل</string>
     <string name="server_proxy_chain_pick_members">اضغط هنا لاختيار عضو</string>
     <string name="server_proxy_chain_member_unselected">اختر عضوًا</string>
+    <string name="tv_add_chain_member">إضافة عضو إلى سلسلة الوكلاء</string>
     <string name="server_proxy_chain_members_unselected">يرجى اختيار عضو لكل صف في السلسلة</string>
     <string name="server_proxy_chain_members_insufficient">عدد الأعضاء غير كافٍ</string>
     <string name="server_proxy_chain_members_invalid">أعضاء سلسلة غير صالحين: %1$s</string>
