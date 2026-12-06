@@ -18,9 +18,10 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,79 +30,87 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class SubscriptionsViewModel private constructor(application: Application, loadImmediately: Boolean) : BaseViewModel(application) {
-    constructor(application: Application) : this(application, true)
+class SubscriptionsViewModel private constructor(
+    application: Application,
+    private val ioDispatcher: CoroutineDispatcher,
+    loadImmediately: Boolean,
+) : BaseViewModel(application) {
+    @JvmOverloads
+    constructor(application: Application, ioDispatcher: CoroutineDispatcher = Dispatchers.IO) :
+        this(application, ioDispatcher, true)
 
     companion object {
         internal val deferredLoadFactory = viewModelFactory {
-            initializer { SubscriptionsViewModel(checkNotNull(this[APPLICATION_KEY]), loadImmediately = false) }
+            initializer { SubscriptionsViewModel(checkNotNull(this[APPLICATION_KEY]), Dispatchers.IO, false) }
         }
     }
+
+    internal fun reloadInBackground() = reload()
+
+    internal fun setEnabled(subId: String, enabled: Boolean) {
+        val current = _subsFlow.value.firstOrNull { it.guid == subId }?.subscription ?: return
+        update(subId, current.copy(enabled = enabled))
+    }
+
+    internal fun moveById(fromId: String, toId: String) {
+        val current = _subsFlow.value
+        move(current.indexOfFirst { it.guid == fromId }, current.indexOfFirst { it.guid == toId })
+    }
+
+    internal fun removeInBackground(subId: String) = remove(subId)
 
     private var qrCodeJob: Job? = null
     private val _qrCode = MutableStateFlow<Bitmap?>(null)
     internal val qrCode = _qrCode.asStateFlow()
-    private val subscriptions: MutableList<SubscriptionCache> =
-        if (loadImmediately) MmkvManager.decodeSubscriptions().toMutableList() else mutableListOf()
-
-    private val _subsFlow = MutableStateFlow(subscriptions.toList())
+    private val _subsFlow = MutableStateFlow<List<SubscriptionCache>>(emptyList())
     val subsFlow: StateFlow<List<SubscriptionCache>> = _subsFlow.asStateFlow()
-    private val storage = Mutex()
+    private var orderPersistenceJob: Job? = null
+    private var reloadJob: Job? = null
 
-    internal fun reloadInBackground() = editStoredList("reload") { reload() }
-
-    internal fun setEnabled(subId: String, enabled: Boolean) = editStoredList("set enabled", subId) {
-        val current = MmkvManager.decodeSubscription(subId) ?: return@editStoredList
-        update(subId, current.copy(enabled = enabled))
+    init {
+        if (loadImmediately) reload()
     }
 
-    internal fun moveById(fromId: String, toId: String) = editStoredList("move", fromId) {
-        move(subscriptions.indexOfFirst { it.guid == fromId }, subscriptions.indexOfFirst { it.guid == toId })
+    fun reload(): Job {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            orderPersistenceJob?.join()
+            val observedOrderJob = orderPersistenceJob
+            val persisted = withContext(ioDispatcher) { MmkvManager.decodeSubscriptions() }
+            if (orderPersistenceJob === observedOrderJob) _subsFlow.value = persisted
+        }
+        return checkNotNull(reloadJob)
     }
 
-    internal fun removeInBackground(subId: String) = editStoredList("remove", subId) {
-        // Deleting the last group can create a replacement Default group.
-        if (remove(subId)) reload()
-    }
+    fun remove(subId: String) = launchLoading {
+            val result = withContext(ioDispatcher) {
+                SettingsManager.removeSubscriptionWithDefault(subId)
+            }
+            if (result == SettingsManager.SubscriptionRemovalResult.FAILED) {
+                toastError(R.string.toast_failure)
+                return@launchLoading
+            }
 
-    private fun editStoredList(operation: String, id: String? = null, edit: () -> Unit) =
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                // An edit queued before an onResume reload must be visible to that reload.
-                storage.withLock { withContext(Dispatchers.IO) { edit() } }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription list: $operation failed (group=$id)", e)
+            reload()
+            SettingsChangeManager.makeSetupGroupTab()
+            if (result == SettingsManager.SubscriptionRemovalResult.REMOVED_WITHOUT_DEFAULT) {
                 toastError(R.string.toast_failure)
             }
         }
 
-    fun getAll(): List<SubscriptionCache> = subscriptions.toList()
-
-    fun reload() {
-        subscriptions.clear()
-        subscriptions.addAll(MmkvManager.decodeSubscriptions())
-        _subsFlow.value = subscriptions.toList()
-    }
-
-    fun remove(subId: String): Boolean {
-        val changed = subscriptions.removeAll { it.guid == subId }
-        if (changed) {
-            SettingsManager.removeSubscriptionWithDefault(subId)
-            SettingsChangeManager.makeSetupGroupTab()
-        }
-        _subsFlow.value = subscriptions.toList()
-        return changed
-    }
-
     fun update(subId: String, item: SubscriptionItem) {
-        val idx = subscriptions.indexOfFirst { it.guid == subId }
-        if (idx >= 0) {
-            subscriptions[idx] = SubscriptionCache(subId, item)
-            MmkvManager.encodeSubscription(subId, item)
+        val expected = _subsFlow.value
+            .firstOrNull { it.guid == subId }
+            ?.subscription
+            ?.copy()
+            ?: return
+        launchLoading {
+            val saved = withContext(ioDispatcher) {
+                MmkvManager.updateSubscription(subId, expected, item)
+            }
+            if (!saved) toastError(R.string.toast_failure)
+            reload()
         }
-        _subsFlow.value = subscriptions.toList()
     }
 
     internal fun shareQRCode(url: String) {
@@ -125,10 +134,22 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     }
 
     fun move(fromPosition: Int, toPosition: Int) {
-        if (subscriptions.moveItem(fromPosition, toPosition)) {
-            MmkvManager.encodeSubsList(subscriptions.mapTo(mutableListOf()) { it.guid })
-            SettingsChangeManager.makeSetupGroupTab()
-            _subsFlow.value = subscriptions.toList()
+        val subscriptions = _subsFlow.value.toMutableList()
+        if (!subscriptions.moveItem(fromPosition, toPosition)) return
+
+        _subsFlow.value = subscriptions
+        val previous = orderPersistenceJob
+        orderPersistenceJob = viewModelScope.launch {
+            previous?.join()
+            val saved = withContext(ioDispatcher) {
+                MmkvManager.reorderSubscriptions(subscriptions.map { it.guid })
+            }
+            if (saved) SettingsChangeManager.makeSetupGroupTab() else toastError(R.string.toast_failure)
+            val thisJob = currentCoroutineContext()[Job]
+            if (orderPersistenceJob === thisJob) {
+                orderPersistenceJob = null
+                reload()
+            }
         }
     }
 

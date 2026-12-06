@@ -50,6 +50,7 @@ import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SubEditViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SubEditActivity : BaseComponentActivity() {
     private val viewModel: SubEditViewModel by viewModels()
@@ -88,7 +89,7 @@ class SubEditActivity : BaseComponentActivity() {
             initial = subItem,
             profileSuggestions = suggestions,
             onBackClick = { finish() },
-            onSave = { item -> viewModel.saveSubscription(editSubId, item) },
+            onSave = { item -> viewModel.saveSubscription(editSubId, item, subItem) },
             onDelete = { viewModel.deleteSubscription(editSubId) }
         )
     }

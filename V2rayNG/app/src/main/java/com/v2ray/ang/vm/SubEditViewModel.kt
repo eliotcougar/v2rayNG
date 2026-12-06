@@ -51,14 +51,27 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
         return MmkvManager.decodeSubscription(subId) ?: SubscriptionItem()
     }
 
-    fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
+    fun saveSubscription(editSubId: String, subItem: SubscriptionItem, expected: SubscriptionItem? = null) {
         if (TextUtils.isEmpty(subItem.remarks) || subItem.invalidSettings() != null) return
-
-        MmkvManager.encodeSubscription(editSubId, subItem)
-        SubscriptionUpdater.syncOne(subId = editSubId)
-        SettingsChangeManager.makeSetupGroupTab()
-        toastSuccess(R.string.toast_success)
-        viewModelScope.launch {
+        if (isLoading.value) return
+        launchLoading {
+            val savedId = withContext(Dispatchers.IO) {
+                val original = expected ?: MmkvManager.decodeSubscription(editSubId)
+                val id = if (editSubId.isEmpty()) {
+                    MmkvManager.encodeSubscription(editSubId, subItem)
+                } else if (original != null && MmkvManager.updateSubscription(editSubId, original, subItem)) {
+                    editSubId
+                } else {
+                    null
+                }
+                id?.also { SubscriptionUpdater.syncOne(subId = it) }
+            }
+            if (savedId == null) {
+                toastError(R.string.toast_failure)
+                return@launchLoading
+            }
+            SettingsChangeManager.makeSetupGroupTab()
+            toastSuccess(R.string.toast_success)
             _viewModelEvent.send(SubEditViewModelEvent.SaveSuccess)
         }
     }
@@ -66,7 +79,11 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     fun deleteSubscription(editSubId: String) {
         if (editSubId.isNotEmpty()) {
             viewModelScope.launch(Dispatchers.IO) {
-                SettingsManager.removeSubscriptionWithDefault(editSubId)
+                val result = SettingsManager.removeSubscriptionWithDefault(editSubId)
+                if (result != SettingsManager.SubscriptionRemovalResult.REMOVED) {
+                    toastError(R.string.toast_failure)
+                }
+                if (result == SettingsManager.SubscriptionRemovalResult.FAILED) return@launch
                 SettingsChangeManager.makeSetupGroupTab()
                 _viewModelEvent.send(SubEditViewModelEvent.DeleteSuccess)
             }
@@ -74,20 +91,7 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     }
 
     internal fun saveSubscriptionWithCurrentMetadata(id: String, item: SubscriptionItem) {
-        if (isLoading.value) return
-        launchLoading {
-            try {
-                withContext(Dispatchers.IO) {
-                    // A refresh can finish after the editor was opened.
-                    val current = loadSubscription(id)
-                    saveSubscription(id.ifEmpty { Utils.getUuid() }, item.withSubscriptionMetadata(current))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription save failed (group=$id)", e)
-                toastError(R.string.toast_failure)
-            }
-        }
+        // The atomic update preserves any metadata refreshed while the editor was open.
+        saveSubscription(id, item)
     }
 }

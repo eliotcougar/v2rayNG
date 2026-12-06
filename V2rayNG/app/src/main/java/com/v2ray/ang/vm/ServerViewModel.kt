@@ -87,7 +87,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         if (config.subscriptionId.isEmpty() && !subscriptionId.isNullOrEmpty()) {
             config.subscriptionId = subscriptionId
         }
-        val savedGuid = MmkvManager.encodeServerConfig(editGuid, config)
+        val savedGuid = MmkvManager.encodeServerConfig(editGuid, config) ?: run {
+            toastError(R.string.toast_failure)
+            return false
+        }
         toastSuccess(R.string.toast_success)
         onSaved(savedGuid, isRunning)
         return true
@@ -98,7 +101,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             toast(R.string.toast_action_not_allowed)
             return false
         }
-        MmkvManager.removeServer(guid)
+        if (!MmkvManager.removeServer(guid)) {
+            toastError(R.string.toast_failure)
+            return false
+        }
         onDeleted(guid)
         return true
     }

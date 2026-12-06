@@ -36,6 +36,7 @@ import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
+import com.v2ray.ang.ui.main.MainDataSource
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import com.v2ray.ang.ui.mobile.main.MainUiState
@@ -47,8 +48,11 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -98,14 +102,17 @@ private fun applyTestDelayResultsToRows(
     }
 }
 
-class MainViewModel(
+class MainViewModel internal constructor(
     application: Application,
-    private val savedStateHandle: SavedStateHandle
+    private val dataSource: MainDataSource?,
+    private val savedStateHandle: SavedStateHandle,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : BaseViewModel(application) {
 
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-    private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
-    private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
+    constructor(application: Application, savedStateHandle: SavedStateHandle) : this(application, null, savedStateHandle)
+
+    private val preloadDispatcher: CoroutineDispatcher = ioDispatcher.limitedParallelism(1)
 
     // Probe results are finite and must remain lossless until the ViewModel coalesces them.
     private val mainServiceEventChannel = Channel<MainServiceEvent>(Channel.UNLIMITED)
@@ -199,7 +206,6 @@ class MainViewModel(
     private val groupDataCache = mutableMapOf<String, List<ServersCache>>()
     private val groupUiFlows = ConcurrentHashMap<String, MutableStateFlow<ServerGroupUiState>>()
     private val groupServerFlows = ConcurrentHashMap<String, StateFlow<List<ServersCache>>>()
-    private val groupLoadMutexes = ConcurrentHashMap<String, Mutex>()
     private val serverOrderPersistenceJobs = mutableMapOf<String, Job>()
 
     private var setupGroupJob: Job? = null
@@ -218,14 +224,14 @@ class MainViewModel(
 
     // ---------- Service events ----------
     init {
-        registerServiceReceiver()
+        if (dataSource == null) registerServiceReceiver()
         collectServiceEvents()
         setupGroupTab()
     }
 
     private fun collectServiceEvents() {
         viewModelScope.launch {
-            mainServiceEventChannel.receiveAsFlow().collect { event ->
+            (dataSource?.mainServiceEvent ?: mainServiceEventChannel.receiveAsFlow()).collect { event ->
                 handleServiceEvent(event)
             }
         }
@@ -472,14 +478,26 @@ class MainViewModel(
         groupId: String,
         forceRefresh: Boolean = false
     ): List<ServersCache> {
-        val loadMutex = groupLoadMutexes.computeIfAbsent(groupId) { Mutex() }
-        return loadMutex.withLock {
+        // Keep cache lookup, refresh and publication together: an older in-flight load must
+        // not repopulate an aggregate/shared-profile cache after it was invalidated.
+        return cacheMutex.withLock {
             if (!forceRefresh) {
-                cacheMutex.withLock { groupDataCache[groupId]?.let { return@withLock it } }
+                groupDataCache[groupId]?.let { return@withLock it }
             }
             val servers = buildServersCache(getServerGuidList(groupId))
             currentCoroutineContext().ensureActive()
-            cacheMutex.withLock { groupDataCache[groupId] = servers }
+            if (forceRefresh) {
+                if (groupId.isEmpty()) {
+                    groupDataCache.clear()
+                } else {
+                    // The All tab contains every group. Other groups can share profile GUIDs.
+                    val affectedIds = (groupDataCache[groupId].orEmpty() + servers).mapTo(HashSet()) { it.guid }
+                    groupDataCache.entries.removeAll { (id, cached) ->
+                        id != groupId && (id.isEmpty() || cached.any { it.guid in affectedIds })
+                    }
+                }
+            }
+            groupDataCache[groupId] = servers
             servers
         }
     }
@@ -501,9 +519,13 @@ class MainViewModel(
     }
 
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
+        mutableServerGroupState(groupId).value = buildGroupUiState(groupId, servers)
+    }
+
+    private fun buildGroupUiState(groupId: String, servers: List<ServersCache>): ServerGroupUiState {
         val keyword = uiState.value.searchQuery.trim()
         val filteredServers = applyKeywordFilter(servers, keyword)
-        mutableServerGroupState(groupId).value = ServerGroupUiState(
+        return ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, filteredServers),
             isFiltered = keyword.isNotEmpty()
@@ -575,7 +597,6 @@ class MainViewModel(
                 val validIds = groups.mapTo(HashSet()) { it.id }
                 groupUiFlows.keys.removeAll { it !in validIds }
                 groupServerFlows.keys.removeAll { it !in validIds }
-                groupLoadMutexes.keys.removeAll { it !in validIds }
 
                 _uiState.update {
                     it.copy(
@@ -714,13 +735,9 @@ class MainViewModel(
                             removeAllServer()
                         } else {
                             val guids = currentServers().map { it.guid }
-                            guids.forEach { removeServer(it) }
-                            guids.size
+                            guids.count { removeServer(it) }
                         }
-                    viewModelScope.launch(ioDispatcher) {
-                        cacheMutex.withLock { groupDataCache.clear() }
-                    }
-                    setupGroupTab(forceRefresh = true)
+                    setupGroupTab(forceRefresh = true).join()
                     toast(getString(R.string.title_del_config_count, count))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -745,9 +762,13 @@ class MainViewModel(
                             if (!seen.add(identity)) duplicates += server.guid
                         }
                     }
-                    duplicates.forEach { removeServer(it) }
-                    setupGroupTab(forceRefresh = true)
-                    toast(getString(R.string.title_del_duplicate_config_count, duplicates.size))
+                    val removedCount = duplicates.count { removeServer(it) }
+                    setupGroupTab(forceRefresh = true).join()
+                    if (removedCount == duplicates.size) {
+                        toast(getString(R.string.title_del_duplicate_config_count, removedCount))
+                    } else {
+                        toastError(R.string.toast_failure)
+                    }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
@@ -763,10 +784,7 @@ class MainViewModel(
             withContext(ioDispatcher) {
                 try {
                     val count = removeInvalidServerInternal()
-                    viewModelScope.launch(ioDispatcher) {
-                        cacheMutex.withLock { groupDataCache.clear() }
-                        setupGroupTab(forceRefresh = true)
-                    }
+                    setupGroupTab(forceRefresh = true).join()
                     toast(getString(R.string.title_del_config_count, count))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -829,10 +847,16 @@ class MainViewModel(
             setSelectedSubscriptionId(id)
             _uiState.update { it.copy(selectedGroupId = id) }
         }
+        loadSelectedGroup(id)
+    }
+
+    private fun loadSelectedGroup(id: String) {
         selectedGroupLoadJob?.cancel()
         selectedGroupLoadJob = viewModelScope.launch(ioDispatcher) {
             try {
-                updateGroupUi(id, loadGroup(id))
+                val servers = loadGroup(id)
+                ensureActive()
+                updateGroupUi(id, servers)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -888,21 +912,23 @@ class MainViewModel(
             return
         }
         viewModelScope.launch(ioDispatcher) {
-            removeServer(guid)
-            cacheMutex.withLock { groupDataCache.clear() }
+            if (!removeServer(guid)) {
+                toastError(R.string.toast_failure)
+                return@launch
+            }
             setupGroupTab(forceRefresh = true).join()
         }
     }
 
-    private fun moveServer(action: MainAction.MoveServer) {
+    internal fun moveServer(action: MainAction.MoveServer): Deferred<Boolean>? {
         val groupId = action.groupId
-        val groupFlow = groupUiFlows[groupId] ?: return
+        val groupFlow = groupUiFlows[groupId] ?: return null
         val current = groupFlow.value
-        if (!current.canReorder(groupId, uiState.value.searchQuery)) return
-        groupFlow.value = current.moveServer(action.fromGuid, action.toGuid) ?: return
-        // Keep immediate D-pad feedback, but apply queued moves by GUID to the stored index.
+        if (!current.canReorder(groupId, uiState.value.searchQuery)) return null
+        groupFlow.value = current.moveServer(action.fromGuid, action.toGuid) ?: return null
+        // Update the visible list immediately and apply queued moves to the stored index by GUID.
         val previousPersistenceJob = serverOrderPersistenceJobs[groupId]
-        serverOrderPersistenceJobs[groupId] = viewModelScope.launch {
+        val write = viewModelScope.async(start = CoroutineStart.LAZY) {
             previousPersistenceJob?.join()
             val saved = withContext(ioDispatcher) {
                 try {
@@ -921,11 +947,33 @@ class MainViewModel(
                     false
                 }
             }
-            if (serverOrderPersistenceJobs[groupId] == coroutineContext[Job]) {
-                serverOrderPersistenceJobs.remove(groupId)
-                if (!saved) setupGroupTab(forceRefresh = true)
+            if (!saved) toastError(R.string.toast_failure)
+
+            // Only the last queued move publishes the current persisted membership and order.
+            val thisJob = currentCoroutineContext()[Job]
+            if (serverOrderPersistenceJobs[groupId] === thisJob) {
+                try {
+                    val persisted = withContext(ioDispatcher) {
+                        buildGroupUiState(groupId, loadGroup(groupId, forceRefresh = true))
+                    }
+                    if (serverOrderPersistenceJobs[groupId] === thisJob) {
+                        groupFlow.value = persisted
+                        // All may have been selected while the move was being saved.
+                        if (uiState.value.selectedGroupId.isEmpty()) loadSelectedGroup("")
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to reload profile order for group: $groupId", error)
+                } finally {
+                    if (serverOrderPersistenceJobs[groupId] === thisJob) serverOrderPersistenceJobs.remove(groupId)
+                }
             }
+            saved
         }
+        serverOrderPersistenceJobs[groupId] = write
+        write.start()
+        return write
     }
 
     // ---------- Testing ----------
@@ -1068,30 +1116,31 @@ class MainViewModel(
 
     // ---------- Encapsulated Storage Helpers ----------
     private fun getSelectedSubscriptionId(): String =
-        MmkvManager.decodeSettingsString(AppConfig.CACHE_SUBSCRIPTION_ID, "").orEmpty()
+        dataSource?.getSelectedSubscriptionId() ?: MmkvManager.decodeSettingsString(AppConfig.CACHE_SUBSCRIPTION_ID, "").orEmpty()
 
     private fun setSelectedSubscriptionId(id: String) {
-        MmkvManager.encodeSettings(AppConfig.CACHE_SUBSCRIPTION_ID, id)
+        if (dataSource != null) dataSource.setSelectedSubscriptionId(id)
+        else MmkvManager.encodeSettings(AppConfig.CACHE_SUBSCRIPTION_ID, id)
     }
 
     private fun getSelectServer(): String? =
-        MmkvManager.getSelectServer()
+        if (dataSource != null) dataSource.getSelectServer() else MmkvManager.getSelectServer()
 
     private fun setSelectServer(guid: String) {
         MmkvManager.setSelectServer(guid)
     }
 
     private fun getConfirmRemove(): Boolean =
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)
+        dataSource?.getConfirmRemove() ?: MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)
 
     private fun getDoubleColumnDisplay(): Boolean =
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
+        dataSource?.getDoubleColumnDisplay() ?: MmkvManager.decodeSettingsBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)
 
     private fun decodeServerConfig(guid: String): ProfileItem? =
-        MmkvManager.decodeServerConfig(guid)
+        if (dataSource != null) dataSource.decodeServerConfig(guid) else MmkvManager.decodeServerConfig(guid)
 
     private fun decodeAffiliationInfo(guid: String): ServerAffiliationInfo? =
-        MmkvManager.decodeServerAffiliationInfo(guid)
+        if (dataSource != null) dataSource.decodeAffiliationInfo(guid) else MmkvManager.decodeServerAffiliationInfo(guid)
 
     private fun decodeSubscription(id: String) =
         MmkvManager.decodeSubscription(id)
@@ -1106,7 +1155,8 @@ class MainViewModel(
         MmkvManager.removeInvalidServer(guid)
 
     private fun moveServerInGroup(groupId: String, fromGuid: String, toGuid: String) =
-        MmkvManager.moveServerInGroup(groupId, fromGuid, toGuid)
+        if (dataSource != null) dataSource.moveServerInGroup(groupId, fromGuid, toGuid)
+        else MmkvManager.moveServerInGroup(groupId, fromGuid, toGuid)
 
     private fun clearAllTestDelayResults(guids: List<String>) =
         MmkvManager.clearAllTestDelayResults(guids)
@@ -1123,6 +1173,7 @@ class MainViewModel(
     }
 
     private fun getSubscriptions(): List<SubscriptionCache> {
+        dataSource?.let { return it.getSubscriptions() }
         val result = mutableListOf<SubscriptionCache>()
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_GROUP_ALL_DISPLAY)) {
             result += SubscriptionCache(
@@ -1137,7 +1188,9 @@ class MainViewModel(
     }
 
     private fun getServerGuidList(groupId: String): List<String> =
-        if (groupId.isEmpty()) {
+        if (dataSource != null) {
+            dataSource.getServerGuidList(groupId)
+        } else if (groupId.isEmpty()) {
             MmkvManager.decodeAllServerList()
         } else {
             MmkvManager.decodeServerList(groupId)

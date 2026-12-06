@@ -122,7 +122,7 @@ abstract class BaseViewModel(application: Application) : AndroidViewModel(applic
     /**
      * Helper method: execute task in coroutine and automatically manage isLoading state.
      */
-    protected fun launchLoading(block: suspend CoroutineScope.() -> Unit) {
+    protected fun launchLoading(block: suspend CoroutineScope.() -> Unit) =
         viewModelScope.launch {
             _isLoading.value = true
             try {
@@ -131,5 +131,4 @@ abstract class BaseViewModel(application: Application) : AndroidViewModel(applic
                 _isLoading.value = false
             }
         }
-    }
 }
