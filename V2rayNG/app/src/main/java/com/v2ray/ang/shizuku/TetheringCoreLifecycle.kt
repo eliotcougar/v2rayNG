@@ -55,7 +55,7 @@ internal object TetheringCoreLifecycle {
         if (suppliesTethering && !nativeLock.tryLock()) return false
         try {
             val attempt = synchronized(launchLock) {
-                // Native teardown from a protected VPN can outlive an Android service.
+                // A network reset can keep native teardown alive after the Android service stops.
                 if (pendingStop?.isCompleted == false || !permit()) return false
                 if (!suppliesTethering) return@synchronized null
                 if (reload) {
@@ -123,7 +123,7 @@ internal object TetheringCoreLifecycle {
         }
         // Publish before starting. The job itself reports failure or cancellation, even if
         // cancelled before the native call, so neither can acknowledge a protected restart.
-        if (waitForStop) pendingStop = stop
+        pendingStop = stop
         stop.invokeOnCompletion { error ->
             synchronized(launchLock) {
                 if (pendingStop === stop) pendingStop = null

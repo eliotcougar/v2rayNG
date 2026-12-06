@@ -52,6 +52,11 @@ data class MainUiState(
             MainStatus.Connected, MainStatus.Disconnected -> null
             else -> status
         }
+
+    internal fun finishBulkTest(stillTesting: Boolean) = copy(
+        isTesting = stillTesting,
+        status = if (stillTesting) MainStatus.Testing else MainStatus.TestCompleted,
+    )
 }
 
 /**

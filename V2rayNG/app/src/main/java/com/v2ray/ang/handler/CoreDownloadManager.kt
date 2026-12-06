@@ -34,6 +34,7 @@ internal object CoreDownloadManager {
     private const val COMPLETION_GRACE_MILLIS = 5_000L
     private const val STALE_FILE_AGE_MILLIS = 60 * 60 * 1_000L
     private const val MAX_TEXT_RESPONSE_BYTES = 4L * 1024 * 1024
+    private const val ASSET_TRANSFER_TIMEOUT_MILLIS = 15 * 60 * 1_000L
 
     private data class Response(val file: File, val headers: Headers)
 
@@ -65,7 +66,13 @@ internal object CoreDownloadManager {
         context: Context,
         request: UrlContentRequest,
         targetFile: File,
-    ): CoreFetchResult<Unit> = when (val result = fetch(context, request, false)) {
+    ): CoreFetchResult<Unit> = when (val result = fetch(
+        context,
+        request,
+        includeDefaultUserAgent = false,
+        timeoutMillis = ASSET_TRANSFER_TIMEOUT_MILLIS,
+        idleTimeoutMillis = request.timeout.toLong(),
+    )) {
         is CoreFetchResult.Success -> {
             try {
                 result.value.file.copyTo(targetFile, overwrite = true)
@@ -97,6 +104,8 @@ internal object CoreDownloadManager {
         context: Context,
         request: UrlContentRequest,
         includeDefaultUserAgent: Boolean,
+        timeoutMillis: Long = request.timeout.toLong(),
+        idleTimeoutMillis: Long = 0,
     ): CoreFetchResult<Response> {
         if (!shouldUseCore()) return CoreFetchResult.NotApplicable
         val url = request.url ?: return CoreFetchResult.Failed
@@ -116,7 +125,8 @@ internal object CoreDownloadManager {
             headersJson = JsonUtil.toJson(
                 HttpUtil.buildRequestHeaders(request, includeDefaultUserAgent)
             ),
-            timeoutMillis = request.timeout.toLong(),
+            timeoutMillis = timeoutMillis,
+            idleTimeoutMillis = idleTimeoutMillis,
         )
         MessageHelper.sendCoreUrlDownloadRequest(context, coreRequest, resultReceiver) { accepted ->
             if (!accepted) results.offer(Activity.RESULT_CANCELED to null)
@@ -124,7 +134,7 @@ internal object CoreDownloadManager {
 
         val result = try {
             results.poll(
-                request.timeout.toLong().coerceAtLeast(1_000L) + COMPLETION_GRACE_MILLIS,
+                timeoutMillis.coerceAtLeast(1_000L) + COMPLETION_GRACE_MILLIS,
                 TimeUnit.MILLISECONDS,
             )
         } catch (e: InterruptedException) {

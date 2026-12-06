@@ -16,6 +16,7 @@ import com.v2ray.ang.enums.CoreResolvedType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.fmt.CustomOutboundFmt
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
@@ -99,6 +100,9 @@ object CoreConfigManager {
         val result = ConfigResult(true, configContext.guid, raw)
 
         val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
+        json.get("outbounds")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { outbound ->
+            if (outbound.isJsonObject) CustomOutboundFmt.normalizeLegacySettings(outbound.asJsonObject)
+        }
         fun customResult(content: String) = ConfigResult(
             status = true,
             guid = configContext.guid,
@@ -1205,11 +1209,9 @@ object CoreConfigManager {
         entry: ProfileEntry,
     ): V2rayConfig.OutboundBean? {
         if (entry.profile.configType == EConfigType.CUSTOM_OUTBOUND) {
-            MmkvManager.decodeServerRaw(entry.guid)?.let {
-                return JsonUtil.fromJsonSafe(it, V2rayConfig.OutboundBean::class.java)
-            }
-            return null
-
+            val outbound = JsonUtil.parseString(MmkvManager.decodeServerRaw(entry.guid)) ?: return null
+            CustomOutboundFmt.normalizeLegacySettings(outbound)
+            return JsonUtil.fromJsonSafe(outbound.toString(), V2rayConfig.OutboundBean::class.java)
         }
         return CoreOutboundBuilder.convert(entry.profile)
     }

@@ -534,7 +534,7 @@ object CoreServiceManager {
         }
         if (!stopping.compareAndSet(false, true)) return@withLaunchLock
         val announce = restartStopFeedback.shouldAnnounceStop(service)
-        val wasRunning = isRunning()
+        val wasRunning = networkTransitions.get() != 0 || isRunning()
         val awaitNativeStop = TetheringCoreLifecycle.onStopping(service)
         val teardown = releaseCoreResources(service, "stop", awaitNativeStop)
         NotificationManager.cancelNotification()
@@ -624,8 +624,11 @@ object CoreServiceManager {
                 "profileId=$profileId operation=stop native core",
             error,
         )
-        return TetheringCoreLifecycle.scheduleNativeStop(coreLifecycleScope, isRunning(), awaitNativeStop, ::logFailure) {
-            if (isRunning()) coreController.stopLoop()
+        // A handover temporarily clears IsRunning inside the native lifecycle lock.
+        // Read the transition count first, then let StopLoop take that lock and stop the replacement.
+        val needsStop = networkTransitions.get() != 0 || isRunning()
+        return TetheringCoreLifecycle.scheduleNativeStop(coreLifecycleScope, needsStop, awaitNativeStop, ::logFailure) {
+            coreController.stopLoop()
         }
     }
 
@@ -831,12 +834,13 @@ object CoreServiceManager {
         targetFile.delete()
 
         return try {
-            val headers = coreController.downloadUrlToFileWithHeaders(
+            val headers = coreController.downloadUrlToFileWithTimeouts(
                 request.url,
                 currentOutboundTag(),
                 request.headersJson,
                 targetFile.absolutePath,
                 request.timeoutMillis,
+                request.idleTimeoutMillis,
             )
             if (targetFile.isFile) {
                 Activity.RESULT_OK to Bundle().apply {

@@ -1239,12 +1239,7 @@ class MainViewModel internal constructor(
 
     private fun onTestsFinished(requestId: String) {
         if (testRequests.completeBulk(requestId) == null) return
-        _uiState.update {
-            it.copy(
-                isTesting = testRequests.isTesting,
-                status = if (testRequests.isTesting) MainStatus.Testing else it.lastConnectionTest ?: MainStatus.TestCompleted
-            )
-        }
+        _uiState.update { it.finishBulkTest(testRequests.isTesting) }
         publishTestAnnouncement(MainStatus.TestCompleted)
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }

@@ -1,6 +1,9 @@
 package com.v2ray.ang.ui.main
 
+import com.v2ray.ang.dto.ConnectionTestResult
+import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
+import com.v2ray.ang.ui.mobile.main.MainUiState
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -9,6 +12,23 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MainTestRequestsTest {
+    @Test
+    fun bulkCompletionKeepsTheLatestConnectionResultForAccessibility() {
+        val previous = MainStatus.ConnectionTest(ConnectionTestResult(123))
+        val runningTest = MainUiState(
+            isRunning = true,
+            isTesting = true,
+            status = MainStatus.TestProgress("1/2"),
+            lastConnectionTest = previous,
+        )
+
+        val finished = runningTest.finishBulkTest(stillTesting = false)
+        assertEquals(MainStatus.TestCompleted, finished.testStatus)
+        assertEquals(previous, finished.lastConnectionTest)
+        assertFalse(finished.isTesting)
+        assertEquals(MainStatus.Testing, runningTest.finishBulkTest(stillTesting = true).testStatus)
+    }
+
     @Test
     fun earlyDelayKeepsRequestOpenAndLateResultsCannotCompleteReplacement() {
         val requests = MainTestRequests()

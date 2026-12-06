@@ -7,6 +7,7 @@ data class CoreUrlDownloadRequest(
     val url: String,
     val headersJson: String,
     val timeoutMillis: Long,
+    val idleTimeoutMillis: Long,
 ) : Serializable {
     companion object {
         const val EXTRA_RESULT_RECEIVER = "core_url_result_receiver"
