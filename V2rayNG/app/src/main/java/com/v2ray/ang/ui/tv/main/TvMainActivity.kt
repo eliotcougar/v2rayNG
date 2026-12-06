@@ -11,6 +11,7 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
+import com.v2ray.ang.ui.tv.perappproxy.TvPerAppProxyActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.vm.MainViewModel
@@ -31,6 +32,7 @@ class TvMainActivity : MainActivity() {
                     MainDestination.Settings -> startActivity(Intent(this, TvSettingsActivity::class.java))
                     MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
                     MainDestination.UserAssets -> startActivity(Intent(this, TvUserAssetActivity::class.java))
+                    MainDestination.PerAppProxy -> startActivity(Intent(this, TvPerAppProxyActivity::class.java))
                     else -> onNavigate(destination)
                 }
             }
