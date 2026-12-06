@@ -27,12 +27,16 @@ data class MainUiState(
     val isRunning: Boolean = false,
     val isTesting: Boolean = false,
     val status: MainStatus = MainStatus.Disconnected,
+    val connectionTargetText: String = "",
     val searchQuery: String = "",
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
     val shareQRCodeBitmap: Bitmap? = null
-)
+) {
+    internal val idleConnectionTarget: String?
+        get() = connectionTargetText.takeIf { status == MainStatus.Connected && it.isNotBlank() }
+}
 
 /**
  * All possible user interaction intents
@@ -57,6 +61,7 @@ sealed interface MainAction {
     data class ImportManually(val type: Int) : MainAction
     data object RestartService : MainAction
     data object LocateSelectedServer : MainAction
+    data class MainUiVisibilityChanged(val visible: Boolean) : MainAction
 
     data class SelectGroup(val groupId: String) : MainAction
     data class SelectServer(val guid: String) : MainAction
@@ -79,6 +84,7 @@ sealed interface MainAction {
  * Events received from background V2Ray Core and Test services
  */
 sealed class MainServiceEvent {
+    data class ActiveOutboundChanged(val target: String) : MainServiceEvent()
     data object StateRunning : MainServiceEvent()
     data object StateNotRunning : MainServiceEvent()
     data object StateStartSuccess : MainServiceEvent()
@@ -98,22 +104,34 @@ internal class MainTestRequests {
     data class Bulk(val id: String, val groupId: String)
 
     private var current: String? = null
+    private var waitingForCurrentResult = false
     var bulk: Bulk? = null
         private set
-    val isTesting: Boolean get() = current != null || bulk != null
+    val isTesting: Boolean get() = waitingForCurrentResult || bulk != null
 
-    fun beginCurrent(): String = UUID.randomUUID().toString().also { current = it }
+    fun beginCurrent(): String = UUID.randomUUID().toString().also {
+        current = it
+        waitingForCurrentResult = true
+    }
+
+    fun acceptCurrentResult(id: String): Boolean {
+        if (id != current) return false
+        // A later result from this request can add IP information.
+        waitingForCurrentResult = false
+        return true
+    }
 
     fun matchesCurrent(id: String): Boolean = id == current
 
     fun completeCurrent(id: String): Boolean {
         if (!matchesCurrent(id)) return false
-        current = null
+        invalidateCurrent()
         return true
     }
 
     fun invalidateCurrent() {
         current = null
+        waitingForCurrentResult = false
     }
 
     fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }

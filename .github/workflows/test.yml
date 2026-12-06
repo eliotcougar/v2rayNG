@@ -76,4 +76,3 @@ jobs:
           name: test-results
           path: V2rayNG/app/build/reports/tests/
           retention-days: 7
-

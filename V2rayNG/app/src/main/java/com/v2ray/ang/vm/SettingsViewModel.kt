@@ -1,9 +1,11 @@
 package com.v2ray.ang.vm
 
+import android.Manifest
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -19,6 +21,14 @@ class SettingsViewModel(application: Application) : BaseViewModel(application) {
 
     private val _systemVpnSettingsAvailable = MutableStateFlow(false)
     val systemVpnSettingsAvailable = _systemVpnSettingsAvailable.asStateFlow()
+
+    fun hasWifiRouteMemoryPermission(): Boolean =
+        getApplication<Application>().checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
+    fun reportWifiRouteMemoryPermissionDenied() {
+        toastError(R.string.toast_precise_location_required_for_wifi_route_memory)
+    }
 
     suspend fun refreshSystemVpnSettingsAvailability() {
         _systemVpnSettingsAvailable.value = withContext(Dispatchers.IO) {

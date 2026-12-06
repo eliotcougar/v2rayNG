@@ -659,4 +659,9 @@
     <string name="shizuku_tethering_wrong_upstream">O compartilhamento foi cancelado enquanto o Android trocava de conexão. Aguarde um instante e tente novamente.</string>
     <string name="shizuku_tethering_stop_unconfirmed">O Android ainda não confirmou que o compartilhamento anterior foi interrompido. Não é seguro iniciar um novo compartilhamento por enquanto.</string>
 
+    <string name="connection_connected_via">Conectado via %s</string>
+    <string name="notification_core_recovery_failed">Falha ao restabelecer a conexão. O tráfego continua bloqueado para evitar vazamentos. Reinicie o v2rayNG.</string>
+    <string name="title_pref_remember_routes_per_wifi_network">Lembrar rotas funcionais por rede Wi-Fi</string>
+    <string name="summary_pref_remember_routes_per_wifi_network">Usa o nome da rede Wi-Fi conectada para manter históricos de rotas separados. O Android exige permissão de localização precisa para acessar esse nome.</string>
+    <string name="toast_precise_location_required_for_wifi_route_memory">É necessário permitir a localização precisa para ler o nome da rede Wi-Fi</string>
 </resources>

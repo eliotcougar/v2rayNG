@@ -1,7 +1,10 @@
 package com.v2ray.ang.ui.mobile
 
+import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +29,9 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
@@ -134,6 +140,7 @@ fun SettingsScreen(
     var socksPassword by rememberMmkvString(AppConfig.PREF_SOCKS_PASSWORD, "")
     var socksEnableUdp by rememberMmkvBool(AppConfig.PREF_SOCKS_ENABLE_UDP, AppConfig.DEFAULT_SOCKS_ENABLE_UDP)
     var proxySharing by rememberMmkvBool(AppConfig.PREF_PROXY_SHARING, false)
+    var rememberRoutesPerWifiNetwork by rememberMmkvBool(AppConfig.PREF_REMEMBER_ROUTES_PER_WIFI_NETWORK, false)
 
     var speedEnabled by rememberMmkvBool(AppConfig.PREF_SPEED_ENABLED, false)
     var confirmRemove by rememberMmkvBool(AppConfig.PREF_CONFIRM_REMOVE, false)
@@ -203,6 +210,32 @@ fun SettingsScreen(
     val observatoryLeastLoadMethodValues = stringArrayResource(R.array.observatory_least_load_method).toList()
     val modeEntries = stringArrayResource(R.array.mode_entries).toList()
     val modeValues = stringArrayResource(R.array.mode_value).toList()
+
+    val requestWifiIdentityPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val fineLocationGranted = viewModel.hasWifiRouteMemoryPermission()
+        rememberRoutesPerWifiNetwork = fineLocationGranted
+        if (!fineLocationGranted) {
+            viewModel.reportWifiRouteMemoryPermissionDenied()
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, rememberRoutesPerWifiNetwork) {
+        fun disableWifiRouteMemoryWithoutPermission() {
+            if (rememberRoutesPerWifiNetwork && !viewModel.hasWifiRouteMemoryPermission()) {
+                rememberRoutesPerWifiNetwork = false
+            }
+        }
+
+        disableWifiRouteMemoryWithoutPermission()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) disableWifiRouteMemoryWithoutPermission()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -670,6 +703,23 @@ fun SettingsScreen(
                     value = realPingConcurrency,
                     keyboardNumber = true,
                     onValueChanged = { realPingConcurrency = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_remember_routes_per_wifi_network),
+                    summary = stringResource(R.string.summary_pref_remember_routes_per_wifi_network),
+                    checked = rememberRoutesPerWifiNetwork,
+                    onCheckedChange = { newValue ->
+                        if (!newValue || viewModel.hasWifiRouteMemoryPermission()) {
+                            rememberRoutesPerWifiNetwork = newValue
+                        } else {
+                            requestWifiIdentityPermission.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                    Manifest.permission.ACCESS_FINE_LOCATION
+                                )
+                            )
+                        }
+                    }
                 )
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_ip_api_url),

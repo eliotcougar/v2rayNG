@@ -1,6 +1,9 @@
 package com.v2ray.ang.ui.tv.settings
 
+import android.Manifest
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
@@ -29,6 +33,20 @@ internal fun TvSettingsRows.TvSettingsForm(
     onModeHelpClicked: () -> Unit,
     onSystemVpnSettingsClicked: () -> Unit
 ) {
+    var rememberRoutesPerWifiNetwork by rememberMmkvBool(AppConfig.PREF_REMEMBER_ROUTES_PER_WIFI_NETWORK, false)
+    val requestWifiIdentityPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val granted = viewModel.hasWifiRouteMemoryPermission()
+        rememberRoutesPerWifiNetwork = granted
+        if (!granted) viewModel.reportWifiRouteMemoryPermissionDenied()
+    }
+    LifecycleStartEffect(Unit) {
+        if (rememberRoutesPerWifiNetwork && !viewModel.hasWifiRouteMemoryPermission()) {
+            rememberRoutesPerWifiNetwork = false
+        }
+        onStopOrDispose {}
+    }
     var uiSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var vpnSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var coreSettingsExpanded by rememberSaveable { mutableStateOf(true) }
@@ -592,6 +610,20 @@ internal fun TvSettingsRows.TvSettingsForm(
             title = stringResource(R.string.title_pref_ip_api_url),
             value = ipApiUrl,
             onValueChanged = { ipApiUrl = it }
+        )
+        SwitchRow(
+            title = stringResource(R.string.title_pref_remember_routes_per_wifi_network),
+            summary = stringResource(R.string.summary_pref_remember_routes_per_wifi_network),
+            checked = rememberRoutesPerWifiNetwork,
+            onCheckedChange = { enabled ->
+                if (!enabled || viewModel.hasWifiRouteMemoryPermission()) {
+                    rememberRoutesPerWifiNetwork = enabled
+                } else {
+                    requestWifiIdentityPermission.launch(
+                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                    )
+                }
+            }
         )
     }
 

@@ -25,6 +25,8 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.enums.BalancerStrategyType
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
@@ -135,6 +137,9 @@ class MainViewModel internal constructor(
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
 
                 AppConfig.MSG_MEASURE_DELAY_CANCEL -> MainServiceEvent.MeasureDelayCancelled(requestId)
+                AppConfig.MSG_ACTIVE_OUTBOUND_CHANGED -> MainServiceEvent.ActiveOutboundChanged(
+                    safeIntent.getStringExtra("content").orEmpty()
+                )
 
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> safeIntent
                     .serializable<RealPingResult>("content")
@@ -215,6 +220,7 @@ class MainViewModel internal constructor(
     private var testResultFlushJob: Job? = null
     private val pendingTestResults = linkedMapOf<String, Long>()
 
+    private var mainUiVisible = false
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
 
@@ -261,6 +267,19 @@ class MainViewModel internal constructor(
                 if (event.result.isFinal) testRequests.completeCurrent(event.requestId)
                 _uiState.update {
                     it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result))
+                }
+            }
+            is MainServiceEvent.ActiveOutboundChanged -> {
+                val displayName = outboundTargetDisplayName(event.target)
+                _uiState.update { state ->
+                    if (!state.isRunning) state
+                    else if (shouldPollActiveOutbound(state.selectedGuid)) {
+                        state.copy(connectionTargetText = displayName.ifBlank {
+                            selectedConnectionTarget(state.selectedGuid)
+                        })
+                    } else {
+                        state.copy(connectionTargetText = selectedConnectionTarget(state.selectedGuid))
+                    }
                 }
             }
 
@@ -390,6 +409,45 @@ class MainViewModel internal constructor(
     private fun currentServers(): List<ServersCache> =
         mutableServerGroupState(uiState.value.selectedGroupId).value.servers
 
+    private fun selectedProfile(guid: String? = _uiState.value.selectedGuid): ProfileItem? =
+        guid?.let(::decodeServerConfig)
+
+    private fun selectedConnectionTarget(guid: String? = _uiState.value.selectedGuid): String {
+        val profile = selectedProfile(guid) ?: return ""
+        return when {
+            isRandomOrRoundRobinPolicyGroup(profile) -> profile.remarks
+            !profile.configType.isComplexType() -> profile.remarks
+            else -> ""
+        }
+    }
+
+    private fun shouldPollActiveOutbound(guid: String? = _uiState.value.selectedGuid): Boolean {
+        val profile = selectedProfile(guid) ?: return false
+        return profile.configType == EConfigType.POLICYGROUP && !isRandomOrRoundRobinPolicyGroup(profile)
+    }
+
+    private fun isRandomOrRoundRobinPolicyGroup(profile: ProfileItem): Boolean {
+        if (profile.configType != EConfigType.POLICYGROUP) return false
+        return when (BalancerStrategyType.from(profile.policyGroupType)) {
+            BalancerStrategyType.RANDOM, BalancerStrategyType.ROUND_ROBIN -> true
+            else -> false
+        }
+    }
+
+    private fun updateActiveOutboundUpdates(guid: String? = _uiState.value.selectedGuid) {
+        val enabled = mainUiVisible && _uiState.value.isRunning && shouldPollActiveOutbound(guid)
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_SET_ACTIVE_OUTBOUND_UPDATES, enabled.toString())
+    }
+
+    private fun outboundTargetDisplayName(target: String): String {
+        val trimmed = target.trim()
+        if (trimmed.isBlank()) return ""
+        val parts = trimmed.split("-", limit = 4)
+        return if (parts.size == 4 && parts[0] == AppConfig.TAG_PROXY &&
+            parts[2].toIntOrNull() != null && parts[3].isNotBlank()
+        ) parts[3] else trimmed
+    }
+
     // ---------- Action handler ----------
     fun onAction(action: MainAction) {
         when (action) {
@@ -416,6 +474,10 @@ class MainViewModel internal constructor(
             is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
             is MainAction.LocateHandled -> consumeLocateTarget(action.target)
             is MainAction.MoveServer -> moveServer(action)
+            is MainAction.MainUiVisibilityChanged -> {
+                mainUiVisible = action.visible
+                updateActiveOutboundUpdates()
+            }
             is MainAction.ShareQRCode -> {
                 val bitmap = share2QRCode(action.guid)
                 _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
@@ -902,11 +964,28 @@ class MainViewModel internal constructor(
 
     fun updateSelectedGuid(guid: String) {
         setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        _uiState.update {
+            it.copy(
+                selectedGuid = guid,
+                connectionTargetText = if (it.isRunning) selectedConnectionTarget(guid) else ""
+            )
+        }
+        updateActiveOutboundUpdates(guid)
     }
 
     fun refreshSelectedGuid() {
-        _uiState.update { it.copy(selectedGuid = getSelectServer()) }
+        val guid = getSelectServer()
+        _uiState.update {
+            it.copy(
+                selectedGuid = guid,
+                connectionTargetText = when {
+                    !it.isRunning -> ""
+                    it.selectedGuid == guid && shouldPollActiveOutbound(guid) -> it.connectionTargetText
+                    else -> selectedConnectionTarget(guid)
+                }
+            )
+        }
+        updateActiveOutboundUpdates(guid)
     }
 
     fun removeServerAndRefresh(guid: String) {
@@ -1102,9 +1181,17 @@ class MainViewModel internal constructor(
                 isRunning = running,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
-                else if (running) MainStatus.Connected else MainStatus.Disconnected
+                else if (running) MainStatus.Connected else MainStatus.Disconnected,
+                connectionTargetText = if (!running) {
+                    ""
+                } else if (clearTestingText || state.connectionTargetText.isBlank()) {
+                    selectedConnectionTarget(state.selectedGuid)
+                } else {
+                    state.connectionTargetText
+                }
             )
         }
+        if (running) updateActiveOutboundUpdates()
     }
 
     override fun onCleared() {
@@ -1237,9 +1324,7 @@ class MainViewModel internal constructor(
     private fun testCurrentServerRealPingService(requestId: String) {
         MessageHelper.sendMsg2ServiceForResult(app, AppConfig.MSG_MEASURE_DELAY, requestId) { handled ->
             if (!handled) {
-                viewModelScope.launch {
-                    if (testRequests.completeCurrent(requestId)) resetTestStatus()
-                }
+                mainServiceEventChannel.trySend(MainServiceEvent.MeasureDelayCancelled(requestId))
             }
         }
     }

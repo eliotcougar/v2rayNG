@@ -93,6 +93,16 @@ open class MainActivity : HelperBaseComponentActivity() {
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
 
+    override fun onStart() {
+        super.onStart()
+        mainViewModel.onAction(MainAction.MainUiVisibilityChanged(true))
+    }
+
+    override fun onStop() {
+        mainViewModel.onAction(MainAction.MainUiVisibilityChanged(false))
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false)) {
