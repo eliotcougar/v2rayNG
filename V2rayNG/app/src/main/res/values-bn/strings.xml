@@ -469,6 +469,7 @@
     <string name="acc_disable_routing_rule">নিয়ম বন্ধ করুন</string>
     <string name="acc_edit_routing_rule_named">%1$s সম্পাদনা করুন</string>
     <string name="acc_delete_routing_rule_named">%1$s মুছুন</string>
+    <string name="routing_settings_enable_rule">নিয়ম সক্রিয় করুন</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (প্যাকেজের নাম — শুধু Xray TUN ব্যবহার, routeOnly চালু এবং Android 10+ হলে সমর্থিত)</string>

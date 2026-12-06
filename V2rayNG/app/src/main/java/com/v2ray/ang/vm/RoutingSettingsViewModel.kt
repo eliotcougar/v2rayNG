@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.webkit.URLUtil
+import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.UrlContentRequest
@@ -18,6 +19,9 @@ import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +32,33 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RoutingSettingsViewModel(application: Application) : BaseViewModel(application) {
-    private val changes = Mutex()
+    private companion object {
+        val changes = Mutex()
+    }
+
+    internal fun reloadInBackground() {
+        if (!isLoading.value) launchLoading { reload() }
+    }
+
+    internal suspend fun awaitRuleEdits() = changes.withLock { Unit }
+
+    internal fun setRuleEnabled(id: String, enabled: Boolean) = enqueueEdit { setEnabled(id, enabled) }
+
+    internal fun removeRule(id: String) = enqueueEdit { remove(id) }
+
+    internal fun moveRule(id: String, offset: Int) = enqueueEdit {
+        changeRulesets {
+            val from = indexOfFirst { it.id == id }
+            moveItem(from, from + offset)
+        }
+    }
+
+    private fun enqueueEdit(edit: suspend () -> Unit) {
+        if (isLoading.value) return
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) { edit() }
+        }
+    }
 
     private val _rulesetsFlow = MutableStateFlow<List<RulesetItem>>(emptyList())
     val rulesetsFlow: StateFlow<List<RulesetItem>> = _rulesetsFlow.asStateFlow()
@@ -176,3 +206,5 @@ internal fun resolveRulesetImportContent(
         CoreFetchResult.Unavailable, CoreFetchResult.Failed -> null
     }
 }
+internal fun List<RulesetItem>.editableRulePosition(id: String, loading: Boolean): Int =
+    if (loading) -1 else indexOfFirst { it.id == id }

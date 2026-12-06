@@ -465,6 +465,7 @@
     <string name="acc_disable_routing_rule">Tắt quy tắc</string>
     <string name="acc_edit_routing_rule_named">Chỉnh sửa %1$s</string>
     <string name="acc_delete_routing_rule_named">Xóa %1$s</string>
+    <string name="routing_settings_enable_rule">Bật quy tắc</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (tên gói — chỉ được hỗ trợ khi dùng Xray TUN, bật routeOnly và chạy Android 10+)</string>

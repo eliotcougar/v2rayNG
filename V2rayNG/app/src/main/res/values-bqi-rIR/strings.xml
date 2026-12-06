@@ -469,6 +469,7 @@
     <string name="acc_disable_routing_rule">خاموش کردن قانووݩ</string>
     <string name="acc_edit_routing_rule_named">آلشتکاری %1$s</string>
     <string name="acc_delete_routing_rule_named">پاک کردن %1$s</string>
+    <string name="routing_settings_enable_rule">فعال کردن قاعده</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (نوم بسته — تینا مجال و کار گرؽڌن Xray TUN، ره وسته بیڌن routeOnly وو ٱندروید 10+ لادراری ابۊ)</string>

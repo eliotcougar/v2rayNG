@@ -1083,6 +1083,7 @@ object MmkvManager {
      * Encodes the routing rulesets.
      *
      * @param rulesetList The list of routing rulesets.
+     * @return Whether the encoding was successful.
      */
     fun encodeRoutingRulesets(rulesetList: MutableList<RulesetItem>?): Boolean = withRoutingRulesetLock {
         writeRoutingRulesets(rulesetList)
