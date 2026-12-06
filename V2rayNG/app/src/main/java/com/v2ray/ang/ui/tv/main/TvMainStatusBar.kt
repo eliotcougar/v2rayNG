@@ -52,7 +52,7 @@ internal fun MainTvStatusBar(displayText: String, testDisplayText: String) {
                     Text(
                         text = testDisplayText,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

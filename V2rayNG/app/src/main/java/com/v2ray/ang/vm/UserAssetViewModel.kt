@@ -15,8 +15,10 @@ import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -179,7 +181,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         return GeoDownloadResult(successCount, failures.size, failures)
     }
 
-    private fun downloadAsset(
+    private suspend fun downloadAsset(
         item: AssetUrlItem,
         extDir: File,
         httpPort: Int,
@@ -204,12 +206,15 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                     portsToTry.any { tryHttpDownload(request, targetTemp, it) }
                 }
             }
+            currentCoroutineContext().ensureActive()
             if (!downloaded || targetTemp.length() == 0L) return false
             if (!replaceAssetFile(targetTemp, target)) {
                 LogUtil.e(AppConfig.TAG, "Failed to replace geo file: ${item.remarks}")
                 return false
             }
             return true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to download geo file: ${item.remarks}", e)
             return false

@@ -215,7 +215,7 @@ internal fun TvMainScreen(
                     val connection = stringResource(if (uiState.isRunning) R.string.connection_connected_tv else R.string.connection_not_connected)
                     val details = when (uiState.status) {
                         MainStatus.Connected, MainStatus.Disconnected -> ""
-                        else -> mainViewModel.formatStatus(uiState.status).replace('\n', ' ')
+                        else -> mainViewModel.formatStatus(uiState.status)
                     }
                     MainTvStatusBar(connection, details)
                 }
