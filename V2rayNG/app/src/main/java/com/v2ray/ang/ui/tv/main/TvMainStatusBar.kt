@@ -66,7 +66,7 @@ internal fun MainTvStatusBar(
                         Text(
                             text = testDisplayText,
                             style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }

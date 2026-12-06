@@ -28,6 +28,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.extension.serializable
+import com.v2ray.ang.handler.CoreAssetDownloadLease
 import com.v2ray.ang.handler.CoreDownloadManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
@@ -51,11 +52,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.jvm.Volatile
+import libv2ray.AssetDownloadObserver
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.ProcessFinder
@@ -802,14 +805,7 @@ object CoreServiceManager {
         }
     }
 
-    private fun getConnectionTestEndpoint(): SpeedtestManager.RemoteEndpointInfo? {
-        val fetchViaCore: ((String) -> String?)? = if (SettingsManager.shouldUseCoreForAppRequests()) {
-            { url -> coreController.getUrlContent(url, currentOutboundTag()) }
-        } else {
-            null
-        }
-        return SpeedtestManager.getRemoteIPInfo(fetchViaCore)
-    }
+    private fun getConnectionTestEndpoint() = SpeedtestManager.getRemoteIPInfo(coreController::getRoutedUrlContent)
 
     private fun currentOutboundTag(): String =
         if (currentConfig?.configType == EConfigType.POLICYGROUP) {
@@ -818,7 +814,7 @@ object CoreServiceManager {
             AppConfig.TAG_PROXY
         }
 
-    private fun downloadUrlThroughCore(request: CoreUrlDownloadRequest): Pair<Int, Bundle?> {
+    private fun downloadUrlThroughCore(request: CoreUrlDownloadRequest, assetIsActive: (() -> Boolean)?): Pair<Int, Bundle?> {
         if (
             !isRunning() ||
             stopping.get() ||
@@ -834,13 +830,20 @@ object CoreServiceManager {
         targetFile.delete()
 
         return try {
-            val headers = coreController.downloadUrlToFileWithTimeouts(
-                request.url,
-                currentOutboundTag(),
-                request.headersJson,
-                targetFile.absolutePath,
-                request.timeoutMillis,
-                request.idleTimeoutMillis,
+            val tag = currentOutboundTag()
+            if (assetIsActive != null) {
+                coreController.downloadAssetToFile(
+                    request.url, tag, request.headersJson, targetFile.absolutePath, request.timeoutMillis,
+                    AssetDownloadObserver { assetIsActive() },
+                )
+                if (!assetIsActive()) {
+                    targetFile.delete()
+                    return CoreDownloadManager.RESULT_FAILED to null
+                }
+                return if (targetFile.isFile) Activity.RESULT_OK to null else CoreDownloadManager.RESULT_FAILED to null
+            }
+            val headers = coreController.downloadUrlToFileWithHeaders(
+                request.url, tag, request.headersJson, targetFile.absolutePath, request.timeoutMillis
             )
             if (targetFile.isFile) {
                 Activity.RESULT_OK to Bundle().apply {
@@ -1032,10 +1035,14 @@ object CoreServiceManager {
                         @Suppress("DEPRECATION")
                         intent.getParcelableExtra(CoreUrlDownloadRequest.EXTRA_RESULT_RECEIVER)
                     } ?: return
+                    val assetLease = intent.extras?.getBinder(CoreUrlDownloadRequest.EXTRA_ASSET_LEASE)
                     resultCode = Activity.RESULT_OK
                     scope.launch {
-                        val (code, data) = downloadUrlThroughCore(request)
-                        ensureActive()
+                        val assetIsActive: (() -> Boolean)? = assetLease?.let { token ->
+                            { isActive && CoreAssetDownloadLease.isActive(token) }
+                        }
+                        val (code, data) = downloadUrlThroughCore(request, assetIsActive)
+                        if (assetLease == null) ensureActive()
                         resultReceiver.send(code, data)
                     }
                 }

@@ -53,25 +53,18 @@ object SpeedtestManager {
         return -1
     }
 
-    fun getRemoteIPInfo(fetchViaCore: ((String) -> String?)? = null): RemoteEndpointInfo? {
+    fun getRemoteIPInfo(fetchViaCore: (String, String) -> String): RemoteEndpointInfo? {
         val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
             .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
 
-        val content = if (fetchViaCore == null) {
-            HttpUtil.getUrlContent(
-                UrlContentRequest(
-                    url = url,
-                    timeout = 5000,
-                    httpPort = SettingsManager.getHttpPort(),
-                    proxyUsername = SettingsManager.getSocksUsername(),
-                    proxyPassword = SettingsManager.getSocksPassword()
-                )
-            )
-        } else {
-            runCatching { fetchViaCore(url) }
-                .onFailure { LogUtil.e(AppConfig.TAG, "Failed to get URL content through core", it) }
-                .getOrNull()
-        } ?: return null
+        val headers = HttpUtil.buildRequestHeaders(UrlContentRequest(url = url), includeDefaultUserAgent = true)
+        val content = runCatching { fetchViaCore(url, JsonUtil.toJson(headers)) }
+            .onFailure { LogUtil.e(AppConfig.TAG, "Failed to retrieve connection test endpoint through the running core", it) }
+            .getOrNull() ?: return null
+        return parseRemoteEndpoint(content)
+    }
+
+    internal fun parseRemoteEndpoint(content: String): RemoteEndpointInfo? {
         val ipInfo = JsonUtil.fromJsonSafe(content, IPAPIInfo::class.java) ?: return null
 
         val ip = listOf(
@@ -85,12 +78,10 @@ object SpeedtestManager {
             ipInfo.country_code,
             ipInfo.country,
             ipInfo.countryCode,
-            ipInfo.location?.country_code
+            ipInfo.location?.country_code,
+            ipInfo.country_name,
         ).firstOrNull { !it.isNullOrBlank() }
 
-        return RemoteEndpointInfo(
-            country = country,
-            ipAddress = ip,
-        )
+        return if (country == null && ip == null) null else RemoteEndpointInfo(country, ip)
     }
 }

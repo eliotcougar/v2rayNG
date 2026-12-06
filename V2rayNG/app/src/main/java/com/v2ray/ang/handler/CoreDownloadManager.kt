@@ -11,6 +11,10 @@ import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.runInterruptible
 import okhttp3.Headers
 import okio.buffer
 import okio.source
@@ -34,7 +38,6 @@ internal object CoreDownloadManager {
     private const val COMPLETION_GRACE_MILLIS = 5_000L
     private const val STALE_FILE_AGE_MILLIS = 60 * 60 * 1_000L
     private const val MAX_TEXT_RESPONSE_BYTES = 4L * 1024 * 1024
-    private const val ASSET_TRANSFER_TIMEOUT_MILLIS = 15 * 60 * 1_000L
 
     private data class Response(val file: File, val headers: Headers)
 
@@ -62,17 +65,19 @@ internal object CoreDownloadManager {
         CoreFetchResult.Failed -> CoreFetchResult.Failed
     }
 
-    fun downloadToFile(
+    suspend fun downloadToFile(
         context: Context,
         request: UrlContentRequest,
         targetFile: File,
-    ): CoreFetchResult<Unit> = when (val result = fetch(
-        context,
-        request,
-        includeDefaultUserAgent = false,
-        timeoutMillis = ASSET_TRANSFER_TIMEOUT_MILLIS,
-        idleTimeoutMillis = request.timeout.toLong(),
-    )) {
+    ): CoreFetchResult<Unit> {
+        val owner = currentCoroutineContext()
+        return runInterruptible(Dispatchers.IO) {
+            val lease = CoreAssetDownloadLease { owner.isActive }
+            storeAsset(fetch(context, request, includeDefaultUserAgent = false, lease), targetFile)
+        }
+    }
+
+    private fun storeAsset(result: CoreFetchResult<Response>, targetFile: File): CoreFetchResult<Unit> = when (result) {
         is CoreFetchResult.Success -> {
             try {
                 result.value.file.copyTo(targetFile, overwrite = true)
@@ -104,8 +109,7 @@ internal object CoreDownloadManager {
         context: Context,
         request: UrlContentRequest,
         includeDefaultUserAgent: Boolean,
-        timeoutMillis: Long = request.timeout.toLong(),
-        idleTimeoutMillis: Long = 0,
+        assetLease: CoreAssetDownloadLease? = null,
     ): CoreFetchResult<Response> {
         if (!shouldUseCore()) return CoreFetchResult.NotApplicable
         val url = request.url ?: return CoreFetchResult.Failed
@@ -125,21 +129,34 @@ internal object CoreDownloadManager {
             headersJson = JsonUtil.toJson(
                 HttpUtil.buildRequestHeaders(request, includeDefaultUserAgent)
             ),
-            timeoutMillis = timeoutMillis,
-            idleTimeoutMillis = idleTimeoutMillis,
+            timeoutMillis = request.timeout.toLong(),
         )
-        MessageHelper.sendCoreUrlDownloadRequest(context, coreRequest, resultReceiver) { accepted ->
+        MessageHelper.sendCoreUrlDownloadRequest(context, coreRequest, resultReceiver, assetLease) { accepted ->
             if (!accepted) results.offer(Activity.RESULT_CANCELED to null)
         }
 
         val result = try {
-            results.poll(
-                timeoutMillis.coerceAtLeast(1_000L) + COMPLETION_GRACE_MILLIS,
-                TimeUnit.MILLISECONDS,
-            )
+            val responseWindow = request.timeout.toLong().coerceAtLeast(1_000L) + COMPLETION_GRACE_MILLIS
+            if (assetLease == null) {
+                results.poll(responseWindow, TimeUnit.MILLISECONDS)
+            } else {
+                // Only the daemon can judge network progress. Here we check whether it
+                // is still running the request, including while it is waiting for bytes.
+                var response = results.poll(1, TimeUnit.SECONDS)
+                while (response == null && assetLease.wasContactedWithin(responseWindow)) {
+                    response = results.poll(1, TimeUnit.SECONDS)
+                }
+                response
+            }
         } catch (e: InterruptedException) {
+            if (assetLease != null) {
+                targetFile.delete()
+                throw e
+            }
             Thread.currentThread().interrupt()
             null
+        } finally {
+            assetLease?.close()
         }
         if (result == null) {
             targetFile.delete()

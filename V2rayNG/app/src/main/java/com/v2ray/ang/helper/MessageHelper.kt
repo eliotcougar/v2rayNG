@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
+import android.os.IBinder
 import android.os.ResultReceiver
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -48,10 +50,14 @@ object MessageHelper {
         ctx: Context,
         request: CoreUrlDownloadRequest,
         resultReceiver: ResultReceiver,
+        assetLease: IBinder?,
         onResult: (accepted: Boolean) -> Unit,
     ) {
         val intent = messageIntent(AppConfig.BROADCAST_ACTION_SERVICE, AppConfig.MSG_DOWNLOAD_URL, request)
             .putExtra(CoreUrlDownloadRequest.EXTRA_RESULT_RECEIVER, resultReceiver)
+        if (assetLease != null) {
+            intent.putExtras(Bundle().apply { putBinder(CoreUrlDownloadRequest.EXTRA_ASSET_LEASE, assetLease) })
+        }
         sendOrderedMsg2Service(ctx, intent, onResult)
     }
 
