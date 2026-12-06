@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">初次使用此功能请先用 APP 添加配置</string>
     <string name="navigation_drawer_open">打开导航栏</string>
     <string name="navigation_drawer_close">关闭导航栏</string>
+    <string name="acc_connect">连接</string>
+    <string name="acc_disconnect">断开连接</string>
+    <string name="acc_clear_search">清除搜索</string>
     <string name="migration_success">数据迁移成功!</string>
     <string name="action_stop_service">停止服务</string>
     <string name="action_ok">确定</string>
@@ -25,8 +28,9 @@
     <string name="toast_permission_denied_notification">无法取得通知权限</string>
     <string name="notification_action_more">点击了解更多</string>
     <string name="toast_services_start">启动服务</string>
-    <string name="toast_services_stop">关闭服务</string>
+    <string name="toast_services_stop">服务已停止</string>
     <string name="toast_services_success">启动服务成功</string>
+    <string name="acc_service_started_connected_to">服务已成功启动。现在已连接到%1$s。</string>
     <string name="toast_services_failure">启动服务失败</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,17 @@
     <string name="menu_item_import_config_manually_wireguard">添加 [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">添加 [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">添加 [MASQUE]</string>
+    <plurals name="acc_group_tab">
+        <item quantity="other">%1$s。包含%2$d个服务器</item>
+    </plurals>
+    <string name="acc_server_test_failed">连接测试失败</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="other">%1$d 毫秒</item>
+    </plurals>
+    <string name="acc_share_config_named">分享配置 %1$s</string>
+    <string name="acc_edit_config_named">编辑配置 %1$s</string>
+    <string name="acc_delete_config_named">删除配置 %1$s</string>
+    <string name="acc_select_server">选择</string>
     <string name="confirm_delete_visible_profiles">确定要删除当前显示的所有配置吗？</string>
     <string name="confirm_delete_duplicate_profiles">确定要删除当前显示的所有重复配置吗？</string>
     <string name="confirm_delete_invalid_profiles">请先测试配置。确定要删除当前显示的所有无效配置吗？</string>
@@ -171,6 +186,9 @@
     <string name="msg_file_not_found">未找到文件</string>
     <string name="msg_remark_is_duplicate">名称已存在</string>
     <string name="asset_geo_files_sources">Geo 文件来源 (可选)</string>
+    <string name="acc_asset_file_details">文件大小：%1$s。更新于%2$s</string>
+    <string name="acc_edit_asset_named">编辑%1$s</string>
+    <string name="acc_delete_asset_named">删除%1$s</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">正在加载</string>
@@ -185,6 +203,12 @@
     <string name="menu_item_import_proxy_app">从剪贴板导入</string>
     <string name="per_app_proxy_settings">分应用设置</string>
     <string name="per_app_proxy_settings_enable">启用分应用</string>
+    <string name="acc_app_checked">已勾选</string>
+    <string name="acc_app_not_checked">未勾选</string>
+    <string name="acc_app_routing_state">%1$s。%2$s</string>
+    <string name="acc_app_routed_directly">直接路由</string>
+    <string name="acc_app_routed_through">通过应用路由</string>
+    <string name="acc_per_app_routing_disabled">未启用分应用路由</string>
     <string name="app_picker_unknown_app">未知应用（无法识别 UID）</string>
 
     <!-- Preferences -->
@@ -304,6 +328,8 @@
     <string name="summary_pref_double_column_display">配置列表以双列显示，允许在屏幕上显示更多内容。</string>
 
     <string name="title_pref_group_all_display">显示“全部”组标签页</string>
+    <string name="acc_settings_group_expanded">%1$s。分组已展开</string>
+    <string name="acc_settings_group_collapsed">%1$s。分组已折叠</string>
     <string name="summary_pref_group_all_display">在一个标签页中汇总所有订阅组的配置。</string>
 
     <!-- AboutActivity -->
@@ -331,6 +357,8 @@
     <string name="title_mode_help">点此查看更多帮助</string>
     <string name="title_language">语言</string>
     <string name="title_ui_settings">用户界面设置</string>
+    <string name="acc_toggle_on">开启</string>
+    <string name="acc_toggle_off">关闭</string>
     <string name="title_pref_ui_mode_night">深色模式</string>
     <string name="title_pref_dynamic_color">开启莫奈取色</string>
     <string name="summary_pref_dynamic_color">仅在 Android 12+ 设备上工作</string>
@@ -361,6 +389,18 @@
     <string name="sub_setting_remarks">备注</string>
     <string name="sub_setting_url">URL（可选）</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">上次更新于%1$s</string>
+    <string name="acc_subscription_update_on">更新已开启</string>
+    <string name="acc_subscription_update_off">更新已关闭</string>
+    <string name="acc_enable_subscription_update">启用更新</string>
+    <string name="acc_disable_subscription_update">禁用更新</string>
+    <string name="acc_enable_subscription_auto_update">启用定期自动更新</string>
+    <string name="acc_disable_subscription_auto_update">禁用定期自动更新</string>
+    <string name="acc_subscription_auto_update_enabled">已启用定期自动更新</string>
+    <string name="acc_subscription_auto_update_disabled">已禁用定期自动更新</string>
+    <string name="acc_unnamed_subscription">未命名。</string>
+    <string name="acc_edit_named">编辑%1$s</string>
+    <string name="acc_delete_named">删除%1$s</string>
     <string name="sub_setting_request_headers">请求头（JSON 格式）</string>
     <string name="sub_setting_filter">别名正则过滤</string>
     <string name="sub_setting_enable">启用更新</string>
@@ -414,6 +454,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">从二维码导入规则集</string>
     <string name="routing_settings_export_rulesets_to_clipboard">导出规则集至剪贴板</string>
     <string name="routing_settings_locked">锁定中，导入预设时不删除此规则</string>
+    <string name="acc_routing_rule_summary">%1$s。%2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s。已锁定</string>
+    <string name="acc_routing_rule_blocked">已拦截</string>
+    <string name="acc_routing_rule_routed_through">通过%1$s路由</string>
+    <string name="acc_routing_rule_routed_directly">直接路由</string>
+    <string name="acc_routing_rule_enabled">规则已开启</string>
+    <string name="acc_routing_rule_disabled">规则已关闭</string>
+    <string name="acc_enable_routing_rule">启用规则</string>
+    <string name="acc_disable_routing_rule">禁用规则</string>
+    <string name="acc_edit_routing_rule_named">编辑%1$s</string>
+    <string name="acc_delete_routing_rule_named">删除%1$s</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (包名 — 仅在使用 Xray TUN、开启 routeOnly 且 Android 10+ 时可用)</string>
@@ -437,6 +488,11 @@
     <string name="connection_connected_via">已通过 %s 连接</string>
     <string name="connection_not_connected">"未连接"</string>
     <string name="connection_running_task_left">正在运行的测试：%s</string>
+    <string name="connection_test_complete">测试完成</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="other">%1$d 毫秒</item>
+    </plurals>
+    <string name="connection_connected_accessibility">已连接</string>
 
     <string name="import_subscription_success">订阅导入成功</string>
     <string name="import_subscription_failure">导入订阅失败</string>
@@ -616,7 +672,7 @@
     <string name="acc_add_asset">添加资源来源</string>
     <string name="acc_download_file">下载资源文件</string>
     <string name="acc_qr_code">二维码</string>
-    <string name="acc_copy_log">复制日志</string>
+    <string name="acc_copy_log">将日志复制到剪贴板</string>
     <string name="acc_clear_log">清除日志</string>
     <string name="acc_add_rule">添加路由规则</string>
     <string name="acc_start">启动服务</string>
@@ -626,7 +682,12 @@
     <string name="acc_invalid_field_value">值无效</string>
     <string name="acc_add">添加配置</string>
     <string name="acc_more">更多选项</string>
-    <string name="acc_selected_server">Selected</string>
+    <string name="acc_move_to_top">移至列表顶部</string>
+    <string name="acc_move_up">上移</string>
+    <string name="acc_move_down">下移</string>
+    <string name="acc_move_to_bottom">移至列表底部</string>
+    <string name="acc_moved">已移动</string>
+    <string name="acc_selected_server">已选择</string>
     <string name="acc_share_subscription">分享订阅链接</string>
     <string name="acc_share_log">分享日志</string>
     <string name="acc_remove">移除代理链成员</string>

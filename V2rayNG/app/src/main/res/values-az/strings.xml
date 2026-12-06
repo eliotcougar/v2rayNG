@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">Bu funksiyanı istifadə etməzdən əvvəl tətbiqə profil əlavə edin.</string>
     <string name="navigation_drawer_open">Naviqasiya menyusunu açın</string>
     <string name="navigation_drawer_close">Naviqasiya menyusunu bağlayın</string>
+    <string name="acc_connect">Qoşul</string>
+    <string name="acc_disconnect">Bağlantını kəs</string>
+    <string name="acc_clear_search">Axtarışı təmizlə</string>
     <string name="migration_success">Məlumatların köçürülməsi uğurla başa çatdı!</string>
     <string name="action_stop_service">Xidməti saxla</string>
     <string name="action_ok">Oldu</string>
@@ -25,8 +28,9 @@
     <string name="toast_permission_denied_notification">Bildiriş icazəsi rədd edildi</string>
     <string name="notification_action_more">Daha çoxu üçün toxunun</string>
     <string name="toast_services_start">Xidmət başladılır</string>
-    <string name="toast_services_stop">Xidmət dayandırılır</string>
+    <string name="toast_services_stop">Xidmət dayandırıldı</string>
     <string name="toast_services_success">Xidmət uğurla başladıldı</string>
+    <string name="acc_service_started_connected_to">Xidmət uğurla başladıldı. İndi %1$s serverinə qoşulub.</string>
     <string name="toast_services_failure">Xidməti başlatmaq olmadı</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,19 @@
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] əlavə et</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] əlavə et</string>
     <string name="menu_item_import_config_manually_masque">[MASQUE] əlavə et</string>
+    <plurals name="acc_group_tab">
+        <item quantity="one">%1$s. %2$d server var</item>
+        <item quantity="other">%1$s. %2$d server var</item>
+    </plurals>
+    <string name="acc_server_test_failed">Bağlantı sınağı uğursuz oldu</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="one">%1$d millisaniyə</item>
+        <item quantity="other">%1$d millisaniyə</item>
+    </plurals>
+    <string name="acc_share_config_named">%1$s konfiqurasiyasını paylaş</string>
+    <string name="acc_edit_config_named">%1$s konfiqurasiyasını redaktə et</string>
+    <string name="acc_delete_config_named">%1$s konfiqurasiyasını sil</string>
+    <string name="acc_select_server">Seç</string>
     <string name="confirm_delete_visible_profiles">Hazırda göstərilən bütün profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_duplicate_profiles">Hazırda göstərilən bütün təkrar profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_invalid_profiles">Zəhmət olmasa əvvəlcə profilləri sınaqdan keçirin. Hazırda göstərilən bütün yararsız profilləri silmək istədiyinizə əminsiniz?</string>
@@ -171,6 +188,9 @@
     <string name="msg_file_not_found">Fayl tapılmadı</string>
     <string name="msg_remark_is_duplicate">Bu ad artıq mövcuddur</string>
     <string name="asset_geo_files_sources">Geo fayl mənbəyi (istəyə bağlı)</string>
+    <string name="acc_asset_file_details">Faylın ölçüsü: %1$s. Yenilənmə tarixi: %2$s</string>
+    <string name="acc_edit_asset_named">%1$s üçün düzəliş et</string>
+    <string name="acc_delete_asset_named">%1$s sil</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Yüklənir</string>
@@ -185,6 +205,12 @@
     <string name="menu_item_import_proxy_app">Mübadilə buferindən idxal et</string>
     <string name="per_app_proxy_settings">Tətbiq üzrə proksi tənzimləmələri</string>
     <string name="per_app_proxy_settings_enable">Tətbiq üzrə proksini aktivləşdir</string>
+    <string name="acc_app_checked">Seçilib</string>
+    <string name="acc_app_not_checked">Seçilməyib</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">birbaşa yönləndirilir</string>
+    <string name="acc_app_routed_through">tətbiq vasitəsilə yönləndirilir</string>
+    <string name="acc_per_app_routing_disabled">tətbiq üzrə marşrutlaşdırma aktiv deyil</string>
     <string name="app_picker_unknown_app">Bilinməyən tətbiq (UID tanınmadı)</string>
 
     <!-- Preferences -->
@@ -305,6 +331,8 @@
     <string name="summary_pref_double_column_display">Ekrana daha çox məzmun sığdırmaq üçün profil siyahısını iki sütunda göstərin.</string>
 
     <string name="title_pref_group_all_display">"Hamısı" qrup vərəqini göstər</string>
+    <string name="acc_settings_group_expanded">%1$s. Qrup açılıb</string>
+    <string name="acc_settings_group_collapsed">%1$s. Qrup yığılıb</string>
     <string name="summary_pref_group_all_display">Hər abunəlik qrupundakı profilləri bir vərəqdə birləşdirin.</string>
 
     <!-- AboutActivity -->
@@ -332,6 +360,8 @@
     <string name="title_mode_help">Ətraflı kömək üçün toxunun</string>
     <string name="title_language">Dil</string>
     <string name="title_ui_settings">İstifadəçi interfeysi tənzimləmələri</string>
+    <string name="acc_toggle_on">Aktiv</string>
+    <string name="acc_toggle_off">Deaktiv</string>
     <string name="title_pref_ui_mode_night">İstifadəçi interfeysi rejim tənzimləmələri</string>
     <string name="title_pref_dynamic_color">Dinamik rəngi aktivləşdir</string>
     <string name="summary_pref_dynamic_color">Yalnız Android 12+ cihazlarında işləyir</string>
@@ -362,6 +392,18 @@
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">Son yenilənmə: %1$s</string>
+    <string name="acc_subscription_update_on">Yeniləmə aktivdir</string>
+    <string name="acc_subscription_update_off">Yeniləmə deaktivdir</string>
+    <string name="acc_enable_subscription_update">Yeniləməni aktiv et</string>
+    <string name="acc_disable_subscription_update">Yeniləməni deaktiv et</string>
+    <string name="acc_enable_subscription_auto_update">Dövri avtomatik yeniləməni aktiv et</string>
+    <string name="acc_disable_subscription_auto_update">Dövri avtomatik yeniləməni deaktiv et</string>
+    <string name="acc_subscription_auto_update_enabled">Dövri avtomatik yeniləmə aktiv edildi</string>
+    <string name="acc_subscription_auto_update_disabled">Dövri avtomatik yeniləmə deaktiv edildi</string>
+    <string name="acc_unnamed_subscription">Adsız.</string>
+    <string name="acc_edit_named">%1$s üçün düzəliş et</string>
+    <string name="acc_delete_named">%1$s sil</string>
     <string name="sub_setting_request_headers">Sorğu Başlıqları (JSON formatında)</string>
     <string name="sub_setting_filter">Qeyd filtri (müntəzəm ifadə / regex)</string>
     <string name="sub_setting_enable">Yenilənməni aktivləşdir</string>
@@ -417,6 +459,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">QR koddan qayda dəstini idxal et</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Qayda dəstini mübadilə buferinə ixrac et</string>
     <string name="routing_settings_locked">Kilidlənib; hazır tənzimləmələri idxal edərkən bu qaydanı saxlayın</string>
+    <string name="acc_routing_rule_summary">%1$s. %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s. Kilidlidir</string>
+    <string name="acc_routing_rule_blocked">bloklanır</string>
+    <string name="acc_routing_rule_routed_through">%1$s vasitəsilə yönləndirilir</string>
+    <string name="acc_routing_rule_routed_directly">birbaşa yönləndirilir</string>
+    <string name="acc_routing_rule_enabled">Qayda aktivdir</string>
+    <string name="acc_routing_rule_disabled">Qayda deaktivdir</string>
+    <string name="acc_enable_routing_rule">Qaydanı aktiv et</string>
+    <string name="acc_disable_routing_rule">Qaydanı deaktiv et</string>
+    <string name="acc_edit_routing_rule_named">%1$s üçün düzəliş et</string>
+    <string name="acc_delete_routing_rule_named">%1$s sil</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">proses (Paket Adı — yalnız Xray TUN istifadə edildikdə, routeOnly aktiv olduqda və Android 10+ versiyasında dəstəklənir)</string>
@@ -440,6 +493,12 @@
     <string name="connection_connected_via">%s vasitəsilə qoşuldu</string>
     <string name="connection_not_connected">Qoşulmayıb</string>
     <string name="connection_running_task_left">İcra olunan sınaqlar: %s</string>
+    <string name="connection_test_complete">Sınaq tamamlandı</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d millisaniyə</item>
+        <item quantity="other">%1$d millisaniyə</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Qoşulub</string>
 
     <string name="import_subscription_success">Abunəlik uğurla idxal edildi</string>
     <string name="import_subscription_failure">Abunəlik idxalı uğursuz oldu</string>
@@ -558,7 +617,7 @@
     <string name="acc_add_asset">Resurs mənbəyi əlavə et</string>
     <string name="acc_download_file">Resurs fayllarını endir</string>
     <string name="acc_qr_code">QR kod</string>
-    <string name="acc_copy_log">Jurnalı kopyala</string>
+    <string name="acc_copy_log">Jurnalı mübadilə buferinə kopyala</string>
     <string name="acc_clear_log">Jurnalı təmizlə</string>
     <string name="acc_add_rule">Marşrutlaşdırma qaydası əlavə et</string>
     <string name="acc_start">Xidməti başlat</string>
@@ -568,6 +627,11 @@
     <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
+    <string name="acc_move_to_top">Ən yuxarıya köçür</string>
+    <string name="acc_move_up">Yuxarı köçür</string>
+    <string name="acc_move_down">Aşağı köçür</string>
+    <string name="acc_move_to_bottom">Ən aşağıya köçür</string>
+    <string name="acc_moved">Köçürüldü</string>
     <string name="acc_selected_server">Seçildi</string>
     <string name="acc_share_subscription">Abunəlik keçidini paylaş</string>
     <string name="acc_share_log">Jurnalı paylaş</string>

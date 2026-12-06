@@ -10,19 +10,19 @@ import org.junit.jupiter.api.Test
 
 class MainTestRequestsTest {
     @Test
-    fun interimResultLeavesItsRequestOpenUntilFinalOrReplacement() {
+    fun earlyDelayKeepsRequestOpenAndLateResultsCannotCompleteReplacement() {
         val requests = MainTestRequests()
         val first = requests.beginCurrent()
-        assertTrue(requests.matchesCurrent(first))
+        assertTrue(requests.acceptCurrentResult(first, isFinal = false))
         assertTrue(requests.isTesting)
 
         val second = requests.beginCurrent()
-        assertFalse(requests.matchesCurrent(first))
-        assertFalse(requests.completeCurrent(first))
-        assertTrue(requests.matchesCurrent(second))
-        assertTrue(requests.completeCurrent(second))
-        assertFalse(requests.matchesCurrent(second))
+        assertFalse(requests.acceptCurrentResult(first, isFinal = false))
+        assertFalse(requests.acceptCurrentResult(first, isFinal = true))
+        assertTrue(requests.acceptCurrentResult(second, isFinal = false))
+        assertTrue(requests.acceptCurrentResult(second, isFinal = true))
         assertFalse(requests.isTesting)
+        assertFalse(requests.acceptCurrentResult(second, isFinal = true))
     }
 
     @Test

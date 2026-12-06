@@ -13,9 +13,15 @@ sealed interface MainStatus {
     data object Disconnected : MainStatus
     data object Connected : MainStatus
     data object Testing : MainStatus
+    data object TestCompleted : MainStatus
     data class TestProgress(val progress: String) : MainStatus
     data class ConnectionTest(val result: ConnectionTestResult) : MainStatus
 }
+
+data class MainTestAnnouncement(
+    val id: Long,
+    val status: MainStatus,
+)
 
 /**
  * Main UI state
@@ -28,6 +34,7 @@ data class MainUiState(
     val isTesting: Boolean = false,
     val status: MainStatus = MainStatus.Disconnected,
     val connectionTargetText: String = "",
+    val lastConnectionTest: MainStatus.ConnectionTest? = null,
     val searchQuery: String = "",
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
@@ -87,9 +94,9 @@ sealed class MainServiceEvent {
     data class ActiveOutboundChanged(val target: String) : MainServiceEvent()
     data object StateRunning : MainServiceEvent()
     data object StateNotRunning : MainServiceEvent()
-    data object StateStartSuccess : MainServiceEvent()
+    data class StateStartSuccess(val serverName: String) : MainServiceEvent()
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
-    data object StateStopSuccess : MainServiceEvent()
+    data class StateStopSuccess(val announceStop: Boolean) : MainServiceEvent()
     data class MeasureDelayResult(val result: ConnectionTestResult, val requestId: String) : MainServiceEvent()
     data class MeasureDelayCancelled(val requestId: String) : MainServiceEvent()
     data class MeasureConfigSuccess(val result: RealPingResult, val requestId: String) : MainServiceEvent()
@@ -114,20 +121,15 @@ internal class MainTestRequests {
         waitingForCurrentResult = true
     }
 
-    fun acceptCurrentResult(id: String): Boolean {
-        if (id != current) return false
-        // A later result from this request can add IP information.
-        waitingForCurrentResult = false
-        return true
-    }
-
     fun matchesCurrent(id: String): Boolean = id == current
 
-    fun completeCurrent(id: String): Boolean {
-        if (!matchesCurrent(id)) return false
-        invalidateCurrent()
+    fun acceptCurrentResult(id: String, isFinal: Boolean): Boolean {
+        if (id != current) return false
+        if (isFinal) invalidateCurrent()
         return true
     }
+
+    fun completeCurrent(id: String): Boolean = acceptCurrentResult(id, isFinal = true)
 
     fun invalidateCurrent() {
         current = null

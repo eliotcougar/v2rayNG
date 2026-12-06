@@ -55,6 +55,7 @@ fun MainScreen(
     val isRunning = uiState.isRunning
     val displayText = uiState.idleConnectionTarget?.let { stringResource(R.string.connection_connected_via, it) }
         ?: mainViewModel.formatStatus(uiState.status)
+    val accessibilityText = mainViewModel.formatConnectionStatusForAccessibility(isRunning)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
@@ -156,6 +157,7 @@ fun MainScreen(
         drawerContent = {
             MainDrawerContent(
                 drawerState = drawerState,
+                onBack = { scope.launch { drawerState.close() } },
                 onNavigate = { route ->
                     scope.launch { drawerState.close() }
                     onNavigate(route)
@@ -265,6 +267,10 @@ fun MainScreen(
                 }
                 MainBottomBar(
                     displayText = displayText,
+                    accessibilityText = accessibilityText,
+                    lastConnectionTest = uiState.lastConnectionTest,
+                    testAnnouncements = mainViewModel.testAnnouncements,
+                    formatTestAnnouncement = mainViewModel::formatTestAnnouncement,
                     isRunning = isRunning,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,

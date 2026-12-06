@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">أول استخدام لهذه الميزة، يرجى استخدام التطبيق لإضافة خادم</string>
     <string name="navigation_drawer_open">فتح درج التنقل</string>
     <string name="navigation_drawer_close">إغلاق درج التنقل</string>
+    <string name="acc_connect">اتصال</string>
+    <string name="acc_disconnect">قطع الاتصال</string>
+    <string name="acc_clear_search">مسح البحث</string>
     <string name="migration_success">نجحت عملية ترحيل البيانات!</string>
     <string name="action_stop_service">إيقاف الخدمة</string>
     <string name="action_ok">موافق</string>
@@ -25,8 +28,9 @@
     <string name="toast_permission_denied_notification">تعذر الحصول على إذن الإشعارات</string>
     <string name="notification_action_more">انقر للمزيد</string>
     <string name="toast_services_start">بدء الخدمات</string>
-    <string name="toast_services_stop">إيقاف الخدمات</string>
+    <string name="toast_services_stop">تم إيقاف الخدمة</string>
     <string name="toast_services_success">نجاح بدء الخدمات</string>
+    <string name="acc_service_started_connected_to">تم تشغيل الخدمة بنجاح. أنت متصل الآن بـ %1$s.</string>
     <string name="toast_services_failure">فشل بدء الخدمات</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,27 @@
     <string name="menu_item_import_config_manually_wireguard">إضافة [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">إضافة [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">إضافة [MASQUE]</string>
+    <plurals name="acc_group_tab">
+        <item quantity="zero">%1$s. لا تحتوي على أي خوادم</item>
+        <item quantity="one">%1$s. تحتوي على خادم واحد</item>
+        <item quantity="two">%1$s. تحتوي على خادمين</item>
+        <item quantity="few">%1$s. تحتوي على %2$d خوادم</item>
+        <item quantity="many">%1$s. تحتوي على %2$d خادمًا</item>
+        <item quantity="other">%1$s. تحتوي على %2$d خادم</item>
+    </plurals>
+    <string name="acc_server_test_failed">فشل اختبار الاتصال</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="zero">%1$d مللي ثانية</item>
+        <item quantity="one">مللي ثانية واحدة</item>
+        <item quantity="two">مللي ثانيتان</item>
+        <item quantity="few">%1$d مللي ثوانٍ</item>
+        <item quantity="many">%1$d مللي ثانية</item>
+        <item quantity="other">%1$d مللي ثانية</item>
+    </plurals>
+    <string name="acc_share_config_named">مشاركة التكوين %1$s</string>
+    <string name="acc_edit_config_named">تعديل التكوين %1$s</string>
+    <string name="acc_delete_config_named">حذف التكوين %1$s</string>
+    <string name="acc_select_server">اختيار</string>
     <string name="confirm_delete_visible_profiles">هل أنت متأكد من أنك تريد حذف جميع ملفات التعريف المعروضة حاليًا؟</string>
     <string name="confirm_delete_duplicate_profiles">هل أنت متأكد من أنك تريد حذف جميع ملفات التعريف المكررة المعروضة حاليًا؟</string>
     <string name="confirm_delete_invalid_profiles">يرجى اختبار ملفات التعريف أولًا. هل أنت متأكد من أنك تريد حذف جميع ملفات التعريف غير الصالحة المعروضة حاليًا؟</string>
@@ -171,6 +196,9 @@
     <string name="msg_file_not_found">الملف غير موجود</string>
     <string name="msg_remark_is_duplicate">الملاحظات موجودة بالفعل</string>
     <string name="asset_geo_files_sources">مصدر ملفات Geo (اختياري)</string>
+    <string name="acc_asset_file_details">حجم الملف %1$s. تم التحديث في %2$s</string>
+    <string name="acc_edit_asset_named">تعديل %1$s</string>
+    <string name="acc_delete_asset_named">حذف %1$s</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">جار التحميل</string>
@@ -185,6 +213,12 @@
     <string name="menu_item_import_proxy_app">استيراد من الحافظة</string>
     <string name="per_app_proxy_settings">إعدادات كل تطبيق</string>
     <string name="per_app_proxy_settings_enable">تمكين الإعدادات لكل تطبيق</string>
+    <string name="acc_app_checked">محدّد</string>
+    <string name="acc_app_not_checked">غير محدّد</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">موجّه مباشرةً</string>
+    <string name="acc_app_routed_through">موجّه عبر التطبيق</string>
+    <string name="acc_per_app_routing_disabled">التوجيه حسب التطبيق غير مفعّل</string>
     <string name="app_picker_unknown_app">تطبيق غير معروف (UID غير محدد)</string>
 
     <!-- Preferences -->
@@ -304,6 +338,8 @@
     <string name="summary_pref_double_column_display">عرض قائمة التكوينات في عمودين لإظهار محتوى أكبر على الشاشة.</string>
 
     <string name="title_pref_group_all_display">إظهار علامة تبويب «الكل»</string>
+    <string name="acc_settings_group_expanded">%1$s، المجموعة موسّعة</string>
+    <string name="acc_settings_group_collapsed">%1$s، المجموعة مطوية</string>
     <string name="summary_pref_group_all_display">جمع تكوينات جميع مجموعات الاشتراك في علامة تبويب واحدة.</string>
 
     <!-- AboutActivity -->
@@ -331,6 +367,8 @@
     <string name="title_mode_help">انقر هنا للحصول على مزيد من المساعدة</string>
     <string name="title_language">اللغة</string>
     <string name="title_ui_settings">إعدادات واجهة المستخدم</string>
+    <string name="acc_toggle_on">مفعّل</string>
+    <string name="acc_toggle_off">غير مفعّل</string>
     <string name="title_pref_ui_mode_night">إعدادات وضع واجهة المستخدم ليلاً</string>
     <string name="title_pref_dynamic_color">تفعيل الألوان الديناميكية</string>
     <string name="summary_pref_dynamic_color">يعمل فقط على أندرويد 12+</string>
@@ -361,6 +399,18 @@
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">عنوان URL اختياري</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">تم آخر تحديث في %1$s</string>
+    <string name="acc_subscription_update_on">التحديث مفعّل</string>
+    <string name="acc_subscription_update_off">التحديث غير مفعّل</string>
+    <string name="acc_enable_subscription_update">تفعيل التحديث</string>
+    <string name="acc_disable_subscription_update">تعطيل التحديث</string>
+    <string name="acc_enable_subscription_auto_update">تفعيل التحديث التلقائي الدوري</string>
+    <string name="acc_disable_subscription_auto_update">تعطيل التحديث التلقائي الدوري</string>
+    <string name="acc_subscription_auto_update_enabled">تم تفعيل التحديث التلقائي الدوري</string>
+    <string name="acc_subscription_auto_update_disabled">تم تعطيل التحديث التلقائي الدوري</string>
+    <string name="acc_unnamed_subscription">بلا اسم.</string>
+    <string name="acc_edit_named">تعديل %1$s</string>
+    <string name="acc_delete_named">حذف %1$s</string>
     <string name="sub_setting_request_headers">رؤوس الطلب (بتنسيق JSON)</string>
     <string name="sub_setting_filter">مرشح تعبير نمطي للملاحظات</string>
     <string name="sub_setting_enable">تفعيل التحديث</string>
@@ -424,6 +474,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">استيراد مجموعة قواعد من رمز الاستجابة السريعة</string>
     <string name="routing_settings_export_rulesets_to_clipboard">تصدير مجموعة القواعد إلى الحافظة</string>
     <string name="routing_settings_locked">مقفلة؛ احتفظ بهذه القاعدة عند استيراد الإعدادات المسبقة</string>
+    <string name="acc_routing_rule_summary">%1$s، %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s، مقفلة</string>
+    <string name="acc_routing_rule_blocked">محظورة</string>
+    <string name="acc_routing_rule_routed_through">موجّهة عبر %1$s</string>
+    <string name="acc_routing_rule_routed_directly">موجّهة مباشرة</string>
+    <string name="acc_routing_rule_enabled">القاعدة مفعّلة</string>
+    <string name="acc_routing_rule_disabled">القاعدة غير مفعّلة</string>
+    <string name="acc_enable_routing_rule">تفعيل القاعدة</string>
+    <string name="acc_disable_routing_rule">تعطيل القاعدة</string>
+    <string name="acc_edit_routing_rule_named">تعديل %1$s</string>
+    <string name="acc_delete_routing_rule_named">حذف %1$s</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (اسم الحزمة — مدعوم فقط عند استخدام Xray TUN وتمكين routeOnly وعلى Android 10+)</string>
@@ -447,6 +508,16 @@
     <string name="connection_connected_via">متصل عبر %s</string>
     <string name="connection_not_connected">غير متصل</string>
     <string name="connection_running_task_left">الاختبارات قيد التشغيل: %s</string>
+    <string name="connection_test_complete">اكتمل الاختبار</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="zero">%1$d مللي ثانية</item>
+        <item quantity="one">مللي ثانية واحدة</item>
+        <item quantity="two">مللي ثانيتان</item>
+        <item quantity="few">%1$d مللي ثوانٍ</item>
+        <item quantity="many">%1$d مللي ثانية</item>
+        <item quantity="other">%1$d مللي ثانية</item>
+    </plurals>
+    <string name="connection_connected_accessibility">متصل</string>
 
     <string name="import_subscription_success">تم استيراد الاشتراك بنجاح</string>
     <string name="import_subscription_failure">فشل استيراد الاشتراك</string>
@@ -626,7 +697,7 @@
     <string name="acc_add_asset">إضافة مصدر موارد</string>
     <string name="acc_download_file">تنزيل ملفات الموارد</string>
     <string name="acc_qr_code">رمز QR</string>
-    <string name="acc_copy_log">نسخ السجل</string>
+    <string name="acc_copy_log">نسخ السجل إلى الحافظة</string>
     <string name="acc_clear_log">مسح السجل</string>
     <string name="acc_add_rule">إضافة قاعدة توجيه</string>
     <string name="acc_start">بدء الخدمة</string>
@@ -636,7 +707,12 @@
     <string name="acc_invalid_field_value">قيمة غير صالحة</string>
     <string name="acc_add">إضافة تكوين</string>
     <string name="acc_more">المزيد من الخيارات</string>
-    <string name="acc_selected_server">Selected</string>
+    <string name="acc_move_to_top">نقل إلى أعلى القائمة</string>
+    <string name="acc_move_up">نقل إلى أعلى</string>
+    <string name="acc_move_down">نقل إلى أسفل</string>
+    <string name="acc_move_to_bottom">نقل إلى أسفل القائمة</string>
+    <string name="acc_moved">تم النقل</string>
+    <string name="acc_selected_server">محدّد</string>
     <string name="acc_share_subscription">مشاركة رابط الاشتراك</string>
     <string name="acc_share_log">مشاركة السجل</string>
     <string name="acc_remove">إزالة عضو من سلسلة الوكلاء</string>

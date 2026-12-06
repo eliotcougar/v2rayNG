@@ -17,6 +17,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +38,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,8 +50,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.StateFlow
 
@@ -91,18 +96,19 @@ fun GroupTabBar(
             Row(
                 Modifier
                     .horizontalScroll(rememberScrollState())
+                    .selectableGroup()
                     .padding(TAB_BAR_PADDING)
             ) {
                 EqualOrNaturalTabsLayout(availablePx = availablePx) {
                     groups.forEachIndexed { index, group ->
                         key(group.id) {
-                            val serverFlow = remember(group.id, mainViewModel) {
-                                mainViewModel.serversForGroup(group.id)
+                            val groupState = remember(group.id, mainViewModel) {
+                                mainViewModel.serverGroupState(group.id)
                             }
                             GroupTabItem(
                                 group = group,
                                 selected = index == selectedIndex,
-                                serverFlow = serverFlow,
+                                groupState = groupState,
                                 onClick = { onTabClick(index) }
                             )
                         }
@@ -162,12 +168,18 @@ private fun EqualOrNaturalTabsLayout(
 private fun GroupTabItem(
     group: GroupMapItem,
     selected: Boolean,
-    serverFlow: StateFlow<List<ServersCache>>,
+    groupState: StateFlow<ServerGroupUiState>,
     onClick: () -> Unit
 ) {
-    val servers by serverFlow.collectAsStateWithLifecycle()
+    val state by groupState.collectAsStateWithLifecycle()
+    val accessibilityLabel = pluralStringResource(
+        R.plurals.acc_group_tab,
+        state.totalServerCount,
+        group.remarks,
+        state.totalServerCount,
+    )
     // The default group (empty id) never showed a count.
-    val count = if (group.id.isEmpty()) 0 else servers.size
+    val count = if (group.id.isEmpty()) 0 else state.servers.size
     val colors = MaterialTheme.colorScheme
     val bringIntoView = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -190,6 +202,7 @@ private fun GroupTabItem(
             .onSizeChanged { size = it }
             .clip(CircleShape)
             .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
+            .semantics { contentDescription = accessibilityLabel }
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.Center,
@@ -197,6 +210,7 @@ private fun GroupTabItem(
     ) {
         Text(
             text = group.remarks,
+            modifier = Modifier.semantics { hideFromAccessibility() },
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             color = if (selected) colors.primary else colors.onSurfaceVariant,
@@ -216,6 +230,7 @@ private fun GroupTabItem(
             ) {
                 Text(
                     text = count.toString(),
+                    modifier = Modifier.semantics { hideFromAccessibility() },
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
                     color = if (selected) colors.onPrimary else colors.surface,
                     maxLines = 1

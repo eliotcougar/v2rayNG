@@ -22,6 +22,7 @@ class ServerGroupUiStateTest {
     fun `moves both the rendered row and persisted server by GUID after a previous move`() {
         val first = requireNotNull(initial.moveServer("a", "c"))
         assertEquals(listOf("b", "c", "a"), first.rows.map { it.guid })
+        assertEquals(3, first.totalServerCount)
 
         val second = requireNotNull(first.moveServer("a", "b"))
         assertEquals(listOf("a", "b", "c"), second.servers.map { it.guid })
@@ -45,5 +46,13 @@ class ServerGroupUiStateTest {
         assertNull(filtered.moveServer("a", "b"))
         assertFalse(initial.canReorder("", ""))
         assertTrue(initial.canReorder("group", ""))
+    }
+
+    @Test
+    fun `keeps the tab's total when no server matches the search`() {
+        val filtered = initial.copy(servers = emptyList(), rows = emptyList(), isFiltered = true)
+
+        assertEquals(0, filtered.servers.size)
+        assertEquals(3, filtered.totalServerCount)
     }
 }

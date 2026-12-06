@@ -30,8 +30,11 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
+import com.v2ray.ang.ui.mobile.compose.ReorderCommand
 import com.v2ray.ang.extension.serializable
+import com.v2ray.ang.extension.showNotification
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.AppNotificationType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -40,6 +43,7 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
 import com.v2ray.ang.ui.main.MainDataSource
 import com.v2ray.ang.ui.mobile.main.MainStatus
+import com.v2ray.ang.ui.mobile.main.MainTestAnnouncement
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import com.v2ray.ang.ui.mobile.main.MainUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
@@ -59,9 +63,12 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -126,12 +133,16 @@ class MainViewModel internal constructor(
             val event = when (safeIntent.getIntExtra("key", 0)) {
                 AppConfig.MSG_STATE_RUNNING -> MainServiceEvent.StateRunning
                 AppConfig.MSG_STATE_NOT_RUNNING -> MainServiceEvent.StateNotRunning
-                AppConfig.MSG_STATE_START_SUCCESS -> MainServiceEvent.StateStartSuccess
+                AppConfig.MSG_STATE_START_SUCCESS -> MainServiceEvent.StateStartSuccess(
+                    safeIntent.getStringExtra("content").orEmpty()
+                )
                 AppConfig.MSG_STATE_START_FAILURE -> MainServiceEvent.StateStartFailure(
                     safeIntent.getStringExtra("content")
                 )
 
-                AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess
+                AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess(
+                    safeIntent.getBooleanExtra("content", false)
+                )
                 AppConfig.MSG_MEASURE_DELAY_RESULT -> safeIntent
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
@@ -203,6 +214,13 @@ class MainViewModel internal constructor(
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private var testAnnouncementId = 0L
+    private val _testAnnouncements = MutableSharedFlow<MainTestAnnouncement?>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val testAnnouncements = _testAnnouncements.asSharedFlow()
+
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
 
@@ -247,27 +265,51 @@ class MainViewModel internal constructor(
         when (event) {
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
-            MainServiceEvent.StateStartSuccess -> {
-                toastSuccess(R.string.toast_services_success)
+            is MainServiceEvent.StateStartSuccess -> {
                 updateRunningState(true)
+                val name = event.serverName.trim()
+                localizedContext.showNotification(
+                    message = getString(R.string.toast_services_success),
+                    type = AppNotificationType.SUCCESS,
+                    assertive = true,
+                    accessibilityMessage = name.takeIf(String::isNotEmpty)?.let {
+                        getString(R.string.acc_service_started_connected_to, it)
+                    },
+                )
             }
 
             is MainServiceEvent.StateStartFailure -> {
-                if (!event.message.isNullOrBlank()) {
-                    toastError(event.message)
-                } else {
-                    toastError(R.string.toast_services_failure)
-                }
                 updateRunningState(false)
+                localizedContext.showNotification(
+                    message = event.message?.takeUnless(String::isBlank) ?: getString(R.string.toast_services_failure),
+                    type = AppNotificationType.ERROR,
+                    assertive = true,
+                )
             }
 
-            MainServiceEvent.StateStopSuccess -> updateRunningState(false)
-            is MainServiceEvent.MeasureDelayResult -> {
-                if (!uiState.value.isRunning || !testRequests.matchesCurrent(event.requestId)) return
-                if (event.result.isFinal) testRequests.completeCurrent(event.requestId)
-                _uiState.update {
-                    it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result))
+            is MainServiceEvent.StateStopSuccess -> {
+                updateRunningState(false)
+                if (event.announceStop) {
+                    localizedContext.showNotification(
+                        message = getString(R.string.toast_services_stop),
+                        type = AppNotificationType.SUCCESS,
+                        assertive = true,
+                    )
                 }
+            }
+            is MainServiceEvent.MeasureDelayResult -> {
+                if (!uiState.value.isRunning ||
+                    !testRequests.acceptCurrentResult(event.requestId, event.result.isFinal)
+                ) return
+                val status = MainStatus.ConnectionTest(event.result)
+                _uiState.update {
+                    it.copy(
+                        isTesting = testRequests.isTesting,
+                        status = status,
+                        lastConnectionTest = status.takeIf { event.result.isFinal },
+                    )
+                }
+                if (event.result.isFinal) publishTestAnnouncement(status)
             }
             is MainServiceEvent.ActiveOutboundChanged -> {
                 val displayName = outboundTargetDisplayName(event.target)
@@ -360,17 +402,44 @@ class MainViewModel internal constructor(
         MainStatus.Disconnected -> getString(R.string.connection_not_connected)
         MainStatus.Connected -> getString(R.string.connection_connected)
         MainStatus.Testing -> getString(R.string.connection_test_testing)
+        MainStatus.TestCompleted -> getString(R.string.connection_test_complete)
         is MainStatus.TestProgress -> getString(
             R.string.connection_running_task_left,
             status.progress
         )
 
-        is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result)
+        is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result, accessible = false)
     }
 
-    private fun formatConnectionTestResult(result: ConnectionTestResult): String {
+    internal fun formatConnectionStatusForAccessibility(isRunning: Boolean): String = getString(
+        if (isRunning) R.string.connection_connected_accessibility else R.string.connection_not_connected
+    )
+
+    internal fun formatTestAnnouncement(status: MainStatus): String {
+        return if (status is MainStatus.ConnectionTest) {
+            formatConnectionTestResult(status.result, accessible = true)
+        } else {
+            formatStatus(status)
+        }
+    }
+
+    private fun formatConnectionTestResult(
+        result: ConnectionTestResult,
+        accessible: Boolean,
+    ): String {
         val status = if (result.delayMillis >= 0) {
-            val delay = getString(R.string.server_test_delay_value, result.delayMillis)
+            val delay = if (accessible) {
+                getQuantityString(
+                    R.plurals.connection_test_delay_accessibility_value,
+                    result.delayMillis.coerceIn(
+                        Int.MIN_VALUE.toLong(),
+                        Int.MAX_VALUE.toLong(),
+                    ).toInt(),
+                    result.delayMillis,
+                )
+            } else {
+                getString(R.string.server_test_delay_value, result.delayMillis)
+            }
             getString(R.string.connection_test_available, delay)
         } else {
             val detail = result.errorMessage.ifBlank {
@@ -385,6 +454,10 @@ class MainViewModel internal constructor(
 
         val unknown = getString(R.string.value_unknown)
         return "$status\n(${result.country ?: unknown}) ${result.ipAddress ?: unknown}"
+    }
+
+    private fun publishTestAnnouncement(status: MainStatus?) {
+        _testAnnouncements.tryEmit(status?.let { MainTestAnnouncement(++testAnnouncementId, it) })
     }
 
     // ---------- Public state accessors ----------
@@ -593,7 +666,8 @@ class MainViewModel internal constructor(
         return ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, filteredServers),
-            isFiltered = keyword.isNotEmpty()
+            isFiltered = keyword.isNotEmpty(),
+            totalServerCount = servers.size,
         )
     }
 
@@ -973,6 +1047,17 @@ class MainViewModel internal constructor(
         updateActiveOutboundUpdates(guid)
     }
 
+    internal fun moveServer(groupId: String, guid: String, command: ReorderCommand, onSaved: () -> Unit): Boolean {
+        val servers = groupUiFlows[groupId]?.value?.servers ?: return false
+        val fromPosition = servers.indexOfFirst { it.guid == guid }
+        val toPosition = command.targetIndex(fromPosition, servers.size) ?: return false
+        val write = moveServer(MainAction.MoveServer(groupId, guid, servers[toPosition].guid)) ?: return false
+        viewModelScope.launch {
+            if (write.await()) onSaved()
+        }
+        return true
+    }
+
     fun refreshSelectedGuid() {
         val guid = getSelectServer()
         _uiState.update {
@@ -1070,6 +1155,7 @@ class MainViewModel internal constructor(
     }
 
     private fun resetTestStatus() {
+        publishTestAnnouncement(null)
         _uiState.update {
             it.copy(
                 isTesting = testRequests.isTesting,
@@ -1112,6 +1198,7 @@ class MainViewModel internal constructor(
                 status = MainStatus.Testing
             )
         }
+        publishTestAnnouncement(MainStatus.Testing)
         bulkTestJob = viewModelScope.launch {
             withContext(ioDispatcher) {
                 clearAllTestDelayResults(serverGuids)
@@ -1138,13 +1225,23 @@ class MainViewModel internal constructor(
     fun testCurrentServerRealPing() {
         if (!uiState.value.isRunning) return
         val requestId = testRequests.beginCurrent()
-        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
+        publishTestAnnouncement(null)
+        _uiState.update {
+            it.copy(isTesting = true, status = MainStatus.Testing, lastConnectionTest = null)
+        }
+        publishTestAnnouncement(MainStatus.Testing)
         testCurrentServerRealPingService(requestId)
     }
 
     private fun onTestsFinished(requestId: String) {
         if (testRequests.completeBulk(requestId) == null) return
-        resetTestStatus()
+        _uiState.update {
+            it.copy(
+                isTesting = testRequests.isTesting,
+                status = if (testRequests.isTesting) MainStatus.Testing else MainStatus.TestCompleted
+            )
+        }
+        publishTestAnnouncement(MainStatus.TestCompleted)
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
@@ -1175,7 +1272,11 @@ class MainViewModel internal constructor(
 
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
-        if (!running || clearTestingText) testRequests.invalidateCurrent()
+        val clearConnectionTest = !running || clearTestingText
+        if (clearConnectionTest) {
+            testRequests.invalidateCurrent()
+            publishTestAnnouncement(null)
+        }
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
@@ -1189,6 +1290,7 @@ class MainViewModel internal constructor(
                 } else {
                     state.connectionTargetText
                 }
+                lastConnectionTest = if (clearConnectionTest) null else state.lastConnectionTest,
             )
         }
         if (running) updateActiveOutboundUpdates()

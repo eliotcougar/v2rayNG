@@ -22,7 +22,8 @@
     <string name="toast_permission_denied_notification">Permissão de notificação negada</string>
     <string name="notification_action_more">Toque para mais</string>
     <string name="toast_services_start">Iniciando serviço</string>
-    <string name="toast_services_stop">Parando serviço</string>
+    <string name="toast_services_stop">Serviço encerrado</string>
+    <string name="acc_service_started_connected_to">Serviço iniciado com sucesso. Agora conectado a %1$s.</string>
     <string name="toast_services_success">Serviço iniciado com sucesso</string>
     <string name="toast_services_failure">Falha ao iniciar o serviço</string>
 
@@ -551,7 +552,10 @@
     <string name="acc_add_asset">Adicionar fonte de recurso</string>
     <string name="acc_download_file">Baixar arquivos de recurso</string>
     <string name="acc_qr_code">QR code</string>
-    <string name="acc_copy_log">Copiar log</string>
+    <string name="acc_copy_log">Copiar log para a área de transferência</string>
+    <string name="acc_connect">Conectar</string>
+    <string name="acc_disconnect">Desconectar</string>
+    <string name="acc_clear_search">Limpar pesquisa</string>
     <string name="acc_clear_log">Limpar log</string>
     <string name="acc_add_rule">Adicionar regra de roteamento</string>
     <string name="acc_start">Iniciar serviço</string>
@@ -671,4 +675,64 @@
     <string name="external_import_title">Importar configuração?</string>
     <string name="external_import_message">Outro app solicitou a importação de uma configuração. Continue somente se confiar na origem. Os perfis existentes serão mantidos. Para atualizações automáticas, permita o acesso do app de automação em Configurações → %1$s.</string>
     <string name="external_import_confirm">Importar</string>
+    <string name="acc_last_updated">Última atualização em %1$s</string>
+    <string name="acc_subscription_update_on">A atualização está ativada</string>
+    <string name="acc_subscription_update_off">A atualização está desativada</string>
+    <string name="acc_enable_subscription_update">Ativar atualização</string>
+    <string name="acc_disable_subscription_update">Desativar atualização</string>
+    <string name="acc_enable_subscription_auto_update">Ativar atualização automática periódica</string>
+    <string name="acc_disable_subscription_auto_update">Desativar atualização automática periódica</string>
+    <string name="acc_subscription_auto_update_enabled">Atualização automática periódica ativada</string>
+    <string name="acc_subscription_auto_update_disabled">Atualização automática periódica desativada</string>
+    <string name="acc_unnamed_subscription">Sem nome.</string>
+    <string name="acc_edit_named">Editar %1$s</string>
+    <string name="acc_delete_named">Excluir %1$s</string>
+    <string name="acc_routing_rule_summary">%1$s. %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s. Bloqueada</string>
+    <string name="acc_routing_rule_blocked">é bloqueado</string>
+    <string name="acc_routing_rule_routed_through">roteado por %1$s</string>
+    <string name="acc_routing_rule_routed_directly">roteado diretamente</string>
+    <string name="acc_routing_rule_enabled">A regra está ativada</string>
+    <string name="acc_routing_rule_disabled">A regra está desativada</string>
+    <string name="acc_enable_routing_rule">Ativar regra</string>
+    <string name="acc_disable_routing_rule">Desativar regra</string>
+    <string name="acc_edit_routing_rule_named">Editar %1$s</string>
+    <string name="acc_delete_routing_rule_named">Excluir %1$s</string>
+    <plurals name="acc_group_tab">
+        <item quantity="one">%1$s. Contém %2$d servidor</item>
+        <item quantity="other">%1$s. Contém %2$d servidores</item>
+    </plurals>
+    <string name="acc_server_test_failed">Falha no teste de conexão</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="one">%1$d milissegundo</item>
+        <item quantity="other">%1$d milissegundos</item>
+    </plurals>
+    <string name="acc_share_config_named">Compartilhar configuração %1$s</string>
+    <string name="acc_edit_config_named">Editar configuração %1$s</string>
+    <string name="acc_delete_config_named">Excluir configuração %1$s</string>
+    <string name="acc_select_server">Selecionar</string>
+    <string name="acc_move_to_top">Mover para o início</string>
+    <string name="acc_move_up">Mover para cima</string>
+    <string name="acc_move_down">Mover para baixo</string>
+    <string name="acc_move_to_bottom">Mover para o fim</string>
+    <string name="acc_moved">Movido</string>
+    <string name="acc_asset_file_details">Tamanho do arquivo: %1$s. Atualizado em %2$s</string>
+    <string name="acc_edit_asset_named">Editar %1$s</string>
+    <string name="acc_delete_asset_named">Excluir %1$s</string>
+    <string name="acc_settings_group_expanded">%1$s. Grupo expandido</string>
+    <string name="acc_settings_group_collapsed">%1$s. Grupo recolhido</string>
+    <string name="acc_app_checked">Marcado</string>
+    <string name="acc_app_not_checked">Desmarcado</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">roteado diretamente</string>
+    <string name="acc_app_routed_through">roteado pelo aplicativo</string>
+    <string name="acc_per_app_routing_disabled">o roteamento por aplicativo está desativado</string>
+    <string name="acc_toggle_on">Ativado</string>
+    <string name="acc_toggle_off">Desativado</string>
+    <string name="connection_test_complete">Teste concluído</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d milissegundo</item>
+        <item quantity="other">%1$d milissegundos</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Conectado</string>
 </resources>

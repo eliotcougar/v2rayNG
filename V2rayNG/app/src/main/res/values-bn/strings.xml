@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">এই ফিচারটি প্রথম ব্যবহার করা হচ্ছে, সার্ভার যোগ করতে অ্যাপটি ব্যবহার করুন</string>
     <string name="navigation_drawer_open">নেভিগেশন ড্রয়ার খোলুন</string>
     <string name="navigation_drawer_close">নেভিগেশন ড্রয়ার বন্ধ করুন</string>
+    <string name="acc_connect">সংযোগ করুন</string>
+    <string name="acc_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="acc_clear_search">অনুসন্ধান মুছুন</string>
     <string name="migration_success">ডেটা স্থানান্তর সফল!</string>
     <string name="action_stop_service">সেবা বন্ধ করুন</string>
     <string name="action_ok">ঠিক আছে</string>
@@ -25,8 +28,9 @@
     <string name="toast_permission_denied_notification">বিজ্ঞপ্তির অনুমতি পাওয়া যায়নি</string>
     <string name="notification_action_more">আরও দেখতে ক্লিক করুন</string>
     <string name="toast_services_start">সার্ভিস শুরু করুন</string>
-    <string name="toast_services_stop">সার্ভিস বন্ধ করুন</string>
+    <string name="toast_services_stop">সার্ভিস বন্ধ হয়েছে</string>
     <string name="toast_services_success">সার্ভিস সফলভাবে শুরু হয়েছে</string>
+    <string name="acc_service_started_connected_to">সার্ভিস সফলভাবে শুরু হয়েছে। এখন %1$s-এর সাথে সংযুক্ত।</string>
     <string name="toast_services_failure">সার্ভিস শুরু হতে ব্যর্থ হয়েছে</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,19 @@
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] যোগ করুন</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] যোগ করুন</string>
     <string name="menu_item_import_config_manually_masque">[MASQUE] যোগ করুন</string>
+    <plurals name="acc_group_tab">
+        <item quantity="one">%1$s। এতে %2$dটি সার্ভার রয়েছে</item>
+        <item quantity="other">%1$s। এতে %2$dটি সার্ভার রয়েছে</item>
+    </plurals>
+    <string name="acc_server_test_failed">সংযোগ পরীক্ষা ব্যর্থ</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="one">%1$d মিলিসেকেন্ড</item>
+        <item quantity="other">%1$d মিলিসেকেন্ড</item>
+    </plurals>
+    <string name="acc_share_config_named">%1$s কনফিগারেশন শেয়ার করুন</string>
+    <string name="acc_edit_config_named">%1$s কনফিগারেশন সম্পাদনা করুন</string>
+    <string name="acc_delete_config_named">%1$s কনফিগারেশন মুছুন</string>
+    <string name="acc_select_server">নির্বাচন করুন</string>
     <string name="confirm_delete_visible_profiles">আপনি কি বর্তমানে প্রদর্শিত সব প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_duplicate_profiles">আপনি কি বর্তমানে প্রদর্শিত সব সদৃশ প্রোফাইল মুছে ফেলতে চান?</string>
     <string name="confirm_delete_invalid_profiles">প্রথমে প্রোফাইলগুলো পরীক্ষা করুন। আপনি কি বর্তমানে প্রদর্শিত সব অবৈধ প্রোফাইল মুছে ফেলতে চান?</string>
@@ -171,6 +188,9 @@
     <string name="msg_file_not_found">ফাইল খুঁজে পাওয়া যায়নি</string>
     <string name="msg_remark_is_duplicate">মন্তব্য ইতিমধ্যে বিদ্যমান</string>
     <string name="asset_geo_files_sources">Geo ফাইলের উৎস (ঐচ্ছিক)</string>
+    <string name="acc_asset_file_details">ফাইলের আকার %1$s। আপডেট করা হয়েছে %2$s-এ</string>
+    <string name="acc_edit_asset_named">%1$s সম্পাদনা করুন</string>
+    <string name="acc_delete_asset_named">%1$s মুছুন</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">লোড হচ্ছে</string>
@@ -185,6 +205,12 @@
     <string name="menu_item_import_proxy_app">ক্লিপবোর্ড থেকে আমদানি করুন</string>
     <string name="per_app_proxy_settings">অ্যাপভিত্তিক সেটিংস</string>
     <string name="per_app_proxy_settings_enable">অ্যাপভিত্তিক সেটিংস চালু করুন</string>
+    <string name="acc_app_checked">চিহ্নিত</string>
+    <string name="acc_app_not_checked">চিহ্নিত নয়</string>
+    <string name="acc_app_routing_state">%1$s। %2$s</string>
+    <string name="acc_app_routed_directly">সরাসরি রাউট করা হয়েছে</string>
+    <string name="acc_app_routed_through">অ্যাপের মাধ্যমে রাউট করা হয়েছে</string>
+    <string name="acc_per_app_routing_disabled">অ্যাপভিত্তিক রাউটিং চালু নেই</string>
     <string name="app_picker_unknown_app">অজানা অ্যাপ (UID শনাক্ত করা যায়নি)</string>
 
     <!-- Preferences -->
@@ -304,6 +330,8 @@
     <string name="summary_pref_double_column_display">প্রোফাইল তালিকা দুই কলামে দেখায়, ফলে পর্দায় আরও বিষয়বস্তু দেখা যায়।</string>
 
     <string name="title_pref_group_all_display">“সব” গ্রুপ ট্যাব দেখান</string>
+    <string name="acc_settings_group_expanded">%1$s। গ্রুপটি প্রসারিত</string>
+    <string name="acc_settings_group_collapsed">%1$s। গ্রুপটি সংকুচিত</string>
     <string name="summary_pref_group_all_display">সব সাবস্ক্রিপশন গ্রুপের কনফিগ একটি ট্যাবে দেখান।</string>
 
     <!-- AboutActivity -->
@@ -331,6 +359,8 @@
     <string name="title_mode_help">আরো সাহায্যের জন্য ক্লিক করুন</string>
     <string name="title_language">ভাষা</string>
     <string name="title_ui_settings">ইউআই সেটিংস</string>
+    <string name="acc_toggle_on">চালু</string>
+    <string name="acc_toggle_off">বন্ধ</string>
     <string name="title_pref_ui_mode_night">ইউআই মোড সেটিংস</string>
     <string name="title_pref_dynamic_color">ডায়নামিক রঙ চালু করুন</string>
     <string name="summary_pref_dynamic_color">শুধুমাত্র Android 12+ ডিভাইসে কাজ করে</string>
@@ -361,6 +391,18 @@
     <string name="sub_setting_remarks">মন্তব্য</string>
     <string name="sub_setting_url">ঐচ্ছিক URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">সর্বশেষ আপডেট করা হয়েছে %1$s-এ</string>
+    <string name="acc_subscription_update_on">আপডেট চালু</string>
+    <string name="acc_subscription_update_off">আপডেট বন্ধ</string>
+    <string name="acc_enable_subscription_update">আপডেট চালু করুন</string>
+    <string name="acc_disable_subscription_update">আপডেট বন্ধ করুন</string>
+    <string name="acc_enable_subscription_auto_update">নিয়মিত স্বয়ংক্রিয় আপডেট চালু করুন</string>
+    <string name="acc_disable_subscription_auto_update">নিয়মিত স্বয়ংক্রিয় আপডেট বন্ধ করুন</string>
+    <string name="acc_subscription_auto_update_enabled">নিয়মিত স্বয়ংক্রিয় আপডেট চালু হয়েছে</string>
+    <string name="acc_subscription_auto_update_disabled">নিয়মিত স্বয়ংক্রিয় আপডেট বন্ধ হয়েছে</string>
+    <string name="acc_unnamed_subscription">নামহীন।</string>
+    <string name="acc_edit_named">%1$s সম্পাদনা করুন</string>
+    <string name="acc_delete_named">%1$s মুছুন</string>
     <string name="sub_setting_request_headers">রিকোয়েস্ট হেডার (JSON ফরম্যাট)</string>
     <string name="sub_setting_filter">মন্তব্যের রেগুলার এক্সপ্রেশন ফিল্টার</string>
     <string name="sub_setting_enable">আপডেট সক্রিয় করুন</string>
@@ -416,6 +458,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">QR কোড থেকে রুলসেট আমদানি করুন</string>
     <string name="routing_settings_export_rulesets_to_clipboard">নিয়মসমূহ ক্লিপবোর্ডে রপ্তানি করুন</string>
     <string name="routing_settings_locked">লক করা; প্রিসেট আমদানির সময় এই নিয়মটি রাখুন</string>
+    <string name="acc_routing_rule_summary">%1$s। %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s। লক করা</string>
+    <string name="acc_routing_rule_blocked">ব্লক করা হয়েছে</string>
+    <string name="acc_routing_rule_routed_through">%1$s-এর মাধ্যমে রাউট করা হয়েছে</string>
+    <string name="acc_routing_rule_routed_directly">সরাসরি রাউট করা হয়েছে</string>
+    <string name="acc_routing_rule_enabled">নিয়মটি চালু</string>
+    <string name="acc_routing_rule_disabled">নিয়মটি বন্ধ</string>
+    <string name="acc_enable_routing_rule">নিয়ম চালু করুন</string>
+    <string name="acc_disable_routing_rule">নিয়ম বন্ধ করুন</string>
+    <string name="acc_edit_routing_rule_named">%1$s সম্পাদনা করুন</string>
+    <string name="acc_delete_routing_rule_named">%1$s মুছুন</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (প্যাকেজের নাম — শুধু Xray TUN ব্যবহার, routeOnly চালু এবং Android 10+ হলে সমর্থিত)</string>
@@ -439,6 +492,12 @@
     <string name="connection_connected_via">সংযুক্ত: %s এর মাধ্যমে</string>
     <string name="connection_not_connected">সংযুক্ত নয়</string>
     <string name="connection_running_task_left">চলমান পরীক্ষা: %s</string>
+    <string name="connection_test_complete">পরীক্ষা সম্পন্ন হয়েছে</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d মিলিসেকেন্ড</item>
+        <item quantity="other">%1$d মিলিসেকেন্ড</item>
+    </plurals>
+    <string name="connection_connected_accessibility">সংযুক্ত</string>
 
     <string name="import_subscription_success">সাবস্ক্রিপশন সফলভাবে আমদানি করা হয়েছে</string>
     <string name="import_subscription_failure">সাবস্ক্রিপশন আমদানি ব্যর্থ</string>
@@ -618,7 +677,7 @@
     <string name="acc_add_asset">অ্যাসেট উৎস যোগ করুন</string>
     <string name="acc_download_file">অ্যাসেট ফাইল ডাউনলোড করুন</string>
     <string name="acc_qr_code">QR কোড</string>
-    <string name="acc_copy_log">লগ কপি করুন</string>
+    <string name="acc_copy_log">ক্লিপবোর্ডে লগ কপি করুন</string>
     <string name="acc_clear_log">লগ মুছুন</string>
     <string name="acc_add_rule">রাউটিং নিয়ম যোগ করুন</string>
     <string name="acc_start">সার্ভিস শুরু করুন</string>
@@ -628,7 +687,12 @@
     <string name="acc_invalid_field_value">অবৈধ মান</string>
     <string name="acc_add">কনফিগারেশন যোগ করুন</string>
     <string name="acc_more">আরও বিকল্প</string>
-    <string name="acc_selected_server">Selected</string>
+    <string name="acc_move_to_top">তালিকার শুরুতে সরান</string>
+    <string name="acc_move_up">উপরে সরান</string>
+    <string name="acc_move_down">নিচে সরান</string>
+    <string name="acc_move_to_bottom">তালিকার শেষে সরান</string>
+    <string name="acc_moved">সরানো হয়েছে</string>
+    <string name="acc_selected_server">নির্বাচিত</string>
     <string name="acc_share_subscription">সাবস্ক্রিপশন লিংক শেয়ার করুন</string>
     <string name="acc_share_log">লগ শেয়ার করুন</string>
     <string name="acc_remove">প্রক্সি চেইনের সদস্য সরান</string>

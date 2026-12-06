@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
+    <string name="acc_connect">Connect</string>
+    <string name="acc_disconnect">Disconnect</string>
+    <string name="acc_clear_search">Clear search</string>
     <string name="migration_success">Data migration succeeded!</string>
     <string name="action_stop_service">Stop service</string>
     <string name="action_ok">OK</string>
@@ -25,8 +28,9 @@
     <string name="toast_permission_denied_notification">Notification permission denied</string>
     <string name="notification_action_more">Tap for more</string>
     <string name="toast_services_start">Starting service</string>
-    <string name="toast_services_stop">Stopping service</string>
+    <string name="toast_services_stop">Service stopped</string>
     <string name="toast_services_success">Service started successfully</string>
+    <string name="acc_service_started_connected_to">Service started successfully. Now connected to %1$s.</string>
     <string name="toast_services_failure">Failed to start service</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,19 @@
     <string name="menu_item_import_config_manually_wireguard">Add [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">Add [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">Add [MASQUE]</string>
+    <plurals name="acc_group_tab">
+        <item quantity="one">%1$s. Contains %2$d server</item>
+        <item quantity="other">%1$s. Contains %2$d servers</item>
+    </plurals>
+    <string name="acc_server_test_failed">Connection test failed</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="one">%1$d millisecond</item>
+        <item quantity="other">%1$d milliseconds</item>
+    </plurals>
+    <string name="acc_share_config_named">Share config %1$s</string>
+    <string name="acc_edit_config_named">Edit config %1$s</string>
+    <string name="acc_delete_config_named">Delete config %1$s</string>
+    <string name="acc_select_server">Select</string>
     <string name="confirm_delete_visible_profiles">Are you sure you want to delete all profiles currently shown?</string>
     <string name="confirm_delete_duplicate_profiles">Are you sure you want to delete all duplicate profiles currently shown?</string>
     <string name="confirm_delete_invalid_profiles">Please test the profiles first. Are you sure you want to delete all invalid profiles currently shown?</string>
@@ -171,6 +188,9 @@
     <string name="msg_file_not_found">File not found</string>
     <string name="msg_remark_is_duplicate">This name already exists</string>
     <string name="asset_geo_files_sources">Geo file source (optional)</string>
+    <string name="acc_asset_file_details">File size %1$s. Updated on %2$s</string>
+    <string name="acc_edit_asset_named">Edit %1$s</string>
+    <string name="acc_delete_asset_named">Delete %1$s</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Loading</string>
@@ -185,6 +205,12 @@
     <string name="menu_item_import_proxy_app">Import from Clipboard</string>
     <string name="per_app_proxy_settings">Per-app settings</string>
     <string name="per_app_proxy_settings_enable">Enable per-app</string>
+    <string name="acc_app_checked">Checked</string>
+    <string name="acc_app_not_checked">Not checked</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">routed directly</string>
+    <string name="acc_app_routed_through">routed through the app</string>
+    <string name="acc_per_app_routing_disabled">per-app routing is not enabled</string>
     <string name="app_picker_unknown_app">Unknown app (UID not recognized)</string>
 
     <!-- Preferences -->
@@ -304,6 +330,8 @@
     <string name="summary_pref_double_column_display">Display the profile list in two columns to fit more content on screen.</string>
 
     <string name="title_pref_group_all_display">Show an "All" group tab</string>
+    <string name="acc_settings_group_expanded">%1$s. Group is expanded</string>
+    <string name="acc_settings_group_collapsed">%1$s. Group is collapsed</string>
     <string name="summary_pref_group_all_display">Combine profiles from every subscription group in one tab.</string>
 
     <!-- AboutActivity -->
@@ -331,6 +359,8 @@
     <string name="title_mode_help">Click me for more help</string>
     <string name="title_language">Language</string>
     <string name="title_ui_settings">UI settings</string>
+    <string name="acc_toggle_on">On</string>
+    <string name="acc_toggle_off">Off</string>
     <string name="title_pref_ui_mode_night">UI mode settings</string>
     <string name="title_pref_dynamic_color">Enable dynamic color</string>
     <string name="summary_pref_dynamic_color">Only works on Android 12+ devices</string>
@@ -361,6 +391,18 @@
     <string name="sub_setting_remarks">Remarks</string>
     <string name="sub_setting_url">Optional URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">Last updated on %1$s</string>
+    <string name="acc_subscription_update_on">Update is on</string>
+    <string name="acc_subscription_update_off">Update is off</string>
+    <string name="acc_enable_subscription_update">Enable update</string>
+    <string name="acc_disable_subscription_update">Disable update</string>
+    <string name="acc_enable_subscription_auto_update">Enable periodic auto-update</string>
+    <string name="acc_disable_subscription_auto_update">Disable periodic auto-update</string>
+    <string name="acc_subscription_auto_update_enabled">Periodic auto-update enabled</string>
+    <string name="acc_subscription_auto_update_disabled">Periodic auto-update disabled</string>
+    <string name="acc_unnamed_subscription">Unnamed.</string>
+    <string name="acc_edit_named">Edit %1$s</string>
+    <string name="acc_delete_named">Delete %1$s</string>
     <string name="sub_setting_request_headers">Request Headers (JSON format)</string>
     <string name="sub_setting_filter">Remarks filter (regular expression)</string>
     <string name="sub_setting_enable">Enable update</string>
@@ -416,6 +458,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">Import ruleset from QR code</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Export ruleset to clipboard</string>
     <string name="routing_settings_locked">Locked; keep this rule when importing presets</string>
+    <string name="acc_routing_rule_summary">%1$s. %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s. Locked</string>
+    <string name="acc_routing_rule_blocked">is blocked</string>
+    <string name="acc_routing_rule_routed_through">routed through %1$s</string>
+    <string name="acc_routing_rule_routed_directly">routed directly</string>
+    <string name="acc_routing_rule_enabled">The rule is on</string>
+    <string name="acc_routing_rule_disabled">The rule is off</string>
+    <string name="acc_enable_routing_rule">Enable rule</string>
+    <string name="acc_disable_routing_rule">Disable rule</string>
+    <string name="acc_edit_routing_rule_named">Edit %1$s</string>
+    <string name="acc_delete_routing_rule_named">Delete %1$s</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (Package Name — only supported when using Xray TUN, routeOnly enabled, and Android 10+)</string>
@@ -439,6 +492,12 @@
     <string name="connection_connected_via">Connected via %s</string>
     <string name="connection_not_connected">Not connected</string>
     <string name="connection_running_task_left">Tests running: %s</string>
+    <string name="connection_test_complete">Testing complete</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="one">%1$d millisecond</item>
+        <item quantity="other">%1$d milliseconds</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Connected</string>
 
     <string name="import_subscription_success">Subscription imported successfully</string>
     <string name="import_subscription_failure">Import subscription failed</string>
@@ -618,7 +677,7 @@
     <string name="acc_add_asset">Add asset source</string>
     <string name="acc_download_file">Download asset files</string>
     <string name="acc_qr_code">QR code</string>
-    <string name="acc_copy_log">Copy log</string>
+    <string name="acc_copy_log">Copy log to clipboard</string>
     <string name="acc_clear_log">Clear log</string>
     <string name="acc_add_rule">Add routing rule</string>
     <string name="acc_start">Start service</string>
@@ -628,6 +687,11 @@
     <string name="acc_invalid_field_value">Invalid value</string>
     <string name="acc_add">Add configuration</string>
     <string name="acc_more">More options</string>
+    <string name="acc_move_to_top">Move to top</string>
+    <string name="acc_move_up">Move up</string>
+    <string name="acc_move_down">Move down</string>
+    <string name="acc_move_to_bottom">Move to bottom</string>
+    <string name="acc_moved">Moved</string>
     <string name="acc_selected_server">Selected</string>
     <string name="acc_share_subscription">Share subscription link</string>
     <string name="acc_share_log">Share log</string>

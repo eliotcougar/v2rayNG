@@ -14,6 +14,8 @@ import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.ui.mobile.compose.ReorderCommand
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
@@ -22,13 +24,29 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+internal fun subscriptionAutoUpdateChange(
+    current: SubscriptionItem?,
+    enabled: Boolean,
+): SubscriptionItem? = current
+    ?.takeIf { it.url.isNotEmpty() && it.autoUpdate != enabled }
+    ?.copy(autoUpdate = enabled)
+
+internal fun subscriptionEnabledChange(
+    current: SubscriptionItem?,
+    enabled: Boolean,
+): SubscriptionItem? = current
+    ?.takeIf { it.enabled != enabled }
+    ?.copy(enabled = enabled)
 
 class SubscriptionsViewModel private constructor(
     application: Application,
@@ -58,6 +76,10 @@ class SubscriptionsViewModel private constructor(
     }
 
     internal fun removeInBackground(subId: String) = remove(subId)
+
+    private val pendingAutoUpdates = mutableSetOf<String>()
+    private val _autoUpdateChanges = MutableSharedFlow<Boolean>()
+    internal val autoUpdateChanges = _autoUpdateChanges.asSharedFlow()
 
     private var qrCodeJob: Job? = null
     private val _qrCode = MutableStateFlow<Bitmap?>(null)
@@ -113,6 +135,42 @@ class SubscriptionsViewModel private constructor(
         }
     }
 
+    internal fun setAutoUpdate(subId: String, enabled: Boolean): Boolean {
+        if (!pendingAutoUpdates.add(subId)) return false
+        viewModelScope.launch {
+            try {
+                val current = withContext(Dispatchers.IO) {
+                    MmkvManager.decodeSubscription(subId)
+                }
+                val updated = subscriptionAutoUpdateChange(current, enabled) ?: return@launch
+                if (enabled && updated.updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES) {
+                    toastError(R.string.toast_invalid_update_interval)
+                    return@launch
+                }
+                val saved = withContext(ioDispatcher) {
+                    MmkvManager.updateSubscription(subId, checkNotNull(current), updated).also {
+                        if (it) SubscriptionUpdater.syncOne(subId = subId)
+                    }
+                }
+                reload()
+                if (!saved) {
+                    toastError(R.string.toast_failure)
+                    return@launch
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Subscription periodic update change failed: $subId", e)
+                toastError(R.string.toast_failure)
+                return@launch
+            } finally {
+                pendingAutoUpdates.remove(subId)
+            }
+            _autoUpdateChanges.emit(enabled)
+        }
+        return true
+    }
+
     internal fun shareQRCode(url: String) {
         dismissQRCode()
         qrCodeJob = viewModelScope.launch {
@@ -133,9 +191,9 @@ class SubscriptionsViewModel private constructor(
         _qrCode.value = null
     }
 
-    fun move(fromPosition: Int, toPosition: Int) {
+    fun move(fromPosition: Int, toPosition: Int): Boolean {
         val subscriptions = _subsFlow.value.toMutableList()
-        if (!subscriptions.moveItem(fromPosition, toPosition)) return
+        if (!subscriptions.moveItem(fromPosition, toPosition)) return false
 
         _subsFlow.value = subscriptions
         val previous = orderPersistenceJob
@@ -151,6 +209,14 @@ class SubscriptionsViewModel private constructor(
                 reload()
             }
         }
+        return false
+    }
+
+    internal fun move(subId: String, command: ReorderCommand): Boolean {
+        val subscriptions = _subsFlow.value
+        val fromPosition = subscriptions.indexOfFirst { it.guid == subId }
+        val toPosition = command.targetIndex(fromPosition, subscriptions.size) ?: return false
+        return move(fromPosition, toPosition)
     }
 
     fun updateSubscriptionsOnly(subId: String? = null) {

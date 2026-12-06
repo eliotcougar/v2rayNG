@@ -9,6 +9,9 @@
     <string name="app_tile_first_use">Vui lòng thêm một cấu hình vào v2rayNG để sử dụng!</string>
     <string name="navigation_drawer_open">Mở Menu ứng dụng</string>
     <string name="navigation_drawer_close">Đóng Menu ứng dụng</string>
+    <string name="acc_connect">Kết nối</string>
+    <string name="acc_disconnect">Ngắt kết nối</string>
+    <string name="acc_clear_search">Xóa tìm kiếm</string>
     <string name="migration_success">Đã chuyển dữ liệu!</string>
     <string name="action_stop_service">Dừng dịch vụ</string>
     <string name="action_ok">OK</string>
@@ -27,6 +30,7 @@
     <string name="toast_services_start">Đang khởi động v2rayNG…</string>
     <string name="toast_services_stop">Đã dừng v2rayNG!</string>
     <string name="toast_services_success">Đã khởi động v2rayNG!</string>
+    <string name="acc_service_started_connected_to">Đã khởi động v2rayNG! Hiện đã kết nối với %1$s.</string>
     <string name="toast_services_failure">Không thể khởi động v2rayNG, kiểm tra lại cấu hình!</string>
 
     <!--ServerActivity-->
@@ -49,6 +53,17 @@
     <string name="menu_item_import_config_manually_wireguard">Thêm [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">Thêm [Hysteria2]</string>
     <string name="menu_item_import_config_manually_masque">Thêm [MASQUE]</string>
+    <plurals name="acc_group_tab">
+        <item quantity="other">%1$s. Chứa %2$d máy chủ</item>
+    </plurals>
+    <string name="acc_server_test_failed">Kiểm tra kết nối thất bại</string>
+    <plurals name="server_test_delay_accessibility_value">
+        <item quantity="other">%1$d mili giây</item>
+    </plurals>
+    <string name="acc_share_config_named">Chia sẻ cấu hình %1$s</string>
+    <string name="acc_edit_config_named">Chỉnh sửa cấu hình %1$s</string>
+    <string name="acc_delete_config_named">Xóa cấu hình %1$s</string>
+    <string name="acc_select_server">Chọn</string>
     <string name="confirm_delete_visible_profiles">Bạn có chắc muốn xóa tất cả cấu hình đang hiển thị không?</string>
     <string name="confirm_delete_duplicate_profiles">Bạn có chắc muốn xóa tất cả cấu hình trùng lặp đang hiển thị không?</string>
     <string name="confirm_delete_invalid_profiles">Vui lòng kiểm tra các cấu hình trước. Bạn có chắc muốn xóa tất cả cấu hình không hợp lệ đang hiển thị không?</string>
@@ -171,6 +186,9 @@
     <string name="msg_file_not_found">Không tìm thấy tập tin!</string>
     <string name="msg_remark_is_duplicate">Tên này đã tồn tại!</string>
     <string name="asset_geo_files_sources">Nguồn tệp Geo (tùy chọn)</string>
+    <string name="acc_asset_file_details">Kích thước tệp %1$s. Đã cập nhật vào %2$s</string>
+    <string name="acc_edit_asset_named">Chỉnh sửa %1$s</string>
+    <string name="acc_delete_asset_named">Xóa %1$s</string>
 
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Đang tải…</string>
@@ -185,6 +203,12 @@
     <string name="menu_item_import_proxy_app">Nhập từ bảng tạm</string>
     <string name="per_app_proxy_settings">Cài đặt theo ứng dụng</string>
     <string name="per_app_proxy_settings_enable">Bật cài đặt theo ứng dụng</string>
+    <string name="acc_app_checked">Đã chọn</string>
+    <string name="acc_app_not_checked">Chưa chọn</string>
+    <string name="acc_app_routing_state">%1$s. %2$s</string>
+    <string name="acc_app_routed_directly">được định tuyến trực tiếp</string>
+    <string name="acc_app_routed_through">được định tuyến qua ứng dụng</string>
+    <string name="acc_per_app_routing_disabled">định tuyến theo ứng dụng chưa được bật</string>
     <string name="app_picker_unknown_app">Ứng dụng không xác định (không nhận dạng được UID)</string>
 
     <!-- Preferences -->
@@ -304,6 +328,8 @@
     <string name="summary_pref_double_column_display">Danh sách hồ sơ được hiển thị thành hai cột để màn hình chứa được nhiều nội dung hơn.</string>
 
     <string name="title_pref_group_all_display">Hiển thị thẻ nhóm “Tất cả”</string>
+    <string name="acc_settings_group_expanded">%1$s. Nhóm đang mở rộng</string>
+    <string name="acc_settings_group_collapsed">%1$s. Nhóm đang thu gọn</string>
     <string name="summary_pref_group_all_display">Gộp cấu hình từ mọi nhóm đăng ký vào một thẻ.</string>
 
     <!-- AboutActivity -->
@@ -331,6 +357,8 @@
     <string name="title_mode_help">Nhấn vào đây nếu bạn cần trợ giúp!</string>
     <string name="title_language">Ngôn ngữ</string>
     <string name="title_ui_settings">Cài đặt UI</string>
+    <string name="acc_toggle_on">Bật</string>
+    <string name="acc_toggle_off">Tắt</string>
     <string name="title_pref_ui_mode_night">Cài đặt chế độ UI</string>
     <string name="title_pref_dynamic_color">Bật màu động</string>
     <string name="summary_pref_dynamic_color">Chỉ hoạt động trên Android 12+</string>
@@ -361,6 +389,18 @@
     <string name="sub_setting_remarks">Tên gói đăng ký</string>
     <string name="sub_setting_url">URL gói đăng ký (không bắt buộc)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
+    <string name="acc_last_updated">Cập nhật lần cuối vào %1$s</string>
+    <string name="acc_subscription_update_on">Cập nhật đang bật</string>
+    <string name="acc_subscription_update_off">Cập nhật đang tắt</string>
+    <string name="acc_enable_subscription_update">Bật cập nhật</string>
+    <string name="acc_disable_subscription_update">Tắt cập nhật</string>
+    <string name="acc_enable_subscription_auto_update">Bật tự động cập nhật định kỳ</string>
+    <string name="acc_disable_subscription_auto_update">Tắt tự động cập nhật định kỳ</string>
+    <string name="acc_subscription_auto_update_enabled">Đã bật tự động cập nhật định kỳ</string>
+    <string name="acc_subscription_auto_update_disabled">Đã tắt tự động cập nhật định kỳ</string>
+    <string name="acc_unnamed_subscription">Chưa đặt tên.</string>
+    <string name="acc_edit_named">Chỉnh sửa %1$s</string>
+    <string name="acc_delete_named">Xóa %1$s</string>
     <string name="sub_setting_request_headers">Tiêu đề yêu cầu (định dạng JSON)</string>
     <string name="sub_setting_filter">Bộ lọc biểu thức chính quy cho tên ghi chú</string>
     <string name="sub_setting_enable">Bật cập nhật</string>
@@ -414,6 +454,17 @@
     <string name="routing_settings_import_rulesets_from_qrcode">Nhập bộ quy tắc từ mã QR</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Xuất bộ quy tắc vào bảng tạm</string>
     <string name="routing_settings_locked">Đã khóa; giữ quy tắc này khi nhập cài đặt sẵn</string>
+    <string name="acc_routing_rule_summary">%1$s. %2$s</string>
+    <string name="acc_routing_rule_locked_summary">%1$s. Đã khóa</string>
+    <string name="acc_routing_rule_blocked">bị chặn</string>
+    <string name="acc_routing_rule_routed_through">được định tuyến qua %1$s</string>
+    <string name="acc_routing_rule_routed_directly">được định tuyến trực tiếp</string>
+    <string name="acc_routing_rule_enabled">Quy tắc đang bật</string>
+    <string name="acc_routing_rule_disabled">Quy tắc đang tắt</string>
+    <string name="acc_enable_routing_rule">Bật quy tắc</string>
+    <string name="acc_disable_routing_rule">Tắt quy tắc</string>
+    <string name="acc_edit_routing_rule_named">Chỉnh sửa %1$s</string>
+    <string name="acc_delete_routing_rule_named">Xóa %1$s</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (tên gói — chỉ được hỗ trợ khi dùng Xray TUN, bật routeOnly và chạy Android 10+)</string>
@@ -437,6 +488,11 @@
     <string name="connection_connected_via">Đã kết nối qua %s</string>
     <string name="connection_not_connected">Chưa kết nối</string>
     <string name="connection_running_task_left">Số lượt kiểm tra đang chạy: %s</string>
+    <string name="connection_test_complete">Đã kiểm tra xong</string>
+    <plurals name="connection_test_delay_accessibility_value">
+        <item quantity="other">%1$d mili giây</item>
+    </plurals>
+    <string name="connection_connected_accessibility">Đã kết nối</string>
 
     <string name="import_subscription_success">Nhập gói đăng ký thành công!</string>
     <string name="import_subscription_failure">Nhập gói đăng ký không thành công!</string>
@@ -616,7 +672,7 @@
     <string name="acc_add_asset">Thêm nguồn tệp tài nguyên</string>
     <string name="acc_download_file">Tải xuống tệp tài nguyên</string>
     <string name="acc_qr_code">Mã QR</string>
-    <string name="acc_copy_log">Sao chép nhật ký</string>
+    <string name="acc_copy_log">Sao chép nhật ký vào bộ nhớ tạm</string>
     <string name="acc_clear_log">Xóa nhật ký</string>
     <string name="acc_add_rule">Thêm quy tắc định tuyến</string>
     <string name="acc_start">Khởi động dịch vụ</string>
@@ -626,7 +682,12 @@
     <string name="acc_invalid_field_value">Giá trị không hợp lệ</string>
     <string name="acc_add">Thêm cấu hình</string>
     <string name="acc_more">Tùy chọn khác</string>
-    <string name="acc_selected_server">Selected</string>
+    <string name="acc_move_to_top">Chuyển lên đầu danh sách</string>
+    <string name="acc_move_up">Chuyển lên</string>
+    <string name="acc_move_down">Chuyển xuống</string>
+    <string name="acc_move_to_bottom">Chuyển xuống cuối danh sách</string>
+    <string name="acc_moved">Đã di chuyển</string>
+    <string name="acc_selected_server">Đã chọn</string>
     <string name="acc_share_subscription">Chia sẻ liên kết đăng ký</string>
     <string name="acc_share_log">Chia sẻ nhật ký</string>
     <string name="acc_remove">Xóa thành viên khỏi chuỗi proxy</string>

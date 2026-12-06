@@ -39,9 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,11 +60,13 @@ import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
+import com.v2ray.ang.ui.mobile.compose.ReorderCommand
 import com.v2ray.ang.ui.mobile.compose.ReorderableGridItem
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
 import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.colorPing
 import com.v2ray.ang.ui.mobile.compose.colorPingRed
+import com.v2ray.ang.ui.mobile.compose.rememberAccessibilityActionFeedback
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
@@ -84,6 +89,7 @@ internal data class ServerGroupUiState(
     val servers: List<ServersCache> = emptyList(),
     val rows: List<ServerRowUiModel> = emptyList(),
     val isFiltered: Boolean = false,
+    val totalServerCount: Int = servers.size,
 ) {
     fun canReorder(groupId: String, searchQuery: String): Boolean =
         groupId.isNotEmpty() && searchQuery.isEmpty() && !isFiltered
@@ -93,12 +99,17 @@ internal data class ServerGroupUiState(
         val from = servers.indexOfFirst { it.guid == fromGuid }
         val to = servers.indexOfFirst { it.guid == toGuid }
         if (from == to || from < 0 || to < 0) return null
-        return ServerGroupUiState(
+        return copy(
             servers = servers.toMutableList().apply { moveItem(from, to) },
             rows = rows.toMutableList().apply { moveItem(from, to) }
         )
     }
 }
+
+internal fun ServerRowUiModel.accessibilityDescription(testResult: String, prefix: String?): String =
+    listOfNotNull(prefix, remarks, subscriptionBadge.uppercase(), statistics, typeDescription, testResult)
+        .filter { it.isNotBlank() }
+        .joinToString(". ")
 
 internal fun buildServerRowUiModel(
     server: ServersCache,
@@ -148,31 +159,40 @@ fun GroupPagerPage(
     doubleColumnDisplay: Boolean,
     searchQuery: String,
     onSelectServer: (String) -> Unit,
-    onEditServer: (String, ProfileItem) -> Unit,
+    onAction: (MainAction) -> Unit,
     onShareServer: (String, ProfileItem) -> Unit,
     onMoreServer: (String, ProfileItem) -> Unit,
     onRemoveServer: (String, String) -> Unit,
     contentPadding: PaddingValues
 ) {
-    val groupStateFlow = remember(groupId) {
+    val groupStateFlow = remember(groupId, mainViewModel) {
         mainViewModel.serverGroupState(groupId)
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
     val canReorder = groupState.canReorder(groupId, searchQuery)
     val groupLocateTarget = locateTarget?.takeIf { it.groupId == groupId }
+    val actionFeedback = rememberAccessibilityActionFeedback()
+    val moved = stringResource(R.string.acc_moved)
     val actions = remember(
         onSelectServer,
-        onEditServer,
+        actionFeedback,
+        moved,
+        onAction,
         onShareServer,
         onMoreServer,
         onRemoveServer,
+        groupId,
+        mainViewModel,
     ) {
         ServerRowActions(
             select = onSelectServer,
-            edit = onEditServer,
+            onAction = onAction,
             share = onShareServer,
             more = onMoreServer,
             remove = onRemoveServer,
+            move = { guid, command ->
+                mainViewModel.moveServer(groupId, guid, command) { actionFeedback(moved) }
+            },
         )
     }
 
@@ -193,11 +213,16 @@ fun GroupPagerPage(
 
 private class ServerRowActions(
     val select: (String) -> Unit,
-    val edit: (String, ProfileItem) -> Unit,
+    val onAction: (MainAction) -> Unit,
     val share: (String, ProfileItem) -> Unit,
     val more: (String, ProfileItem) -> Unit,
     val remove: (String, String) -> Unit,
-)
+    val move: (String, ReorderCommand) -> Boolean,
+) {
+    fun perform(action: ServerMenuAction, row: ServerRowUiModel) {
+        action.dispatch(row.guid, row.profile, onAction, remove)
+    }
+}
 
 @Composable
 private fun ServerListPage(
@@ -234,12 +259,13 @@ private fun ServerListPage(
                 .verticalScrollbar(gridState),
             contentPadding = contentPadding
         ) {
-            itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
+            itemsIndexed(items = rows, key = { _, item -> item.guid }) { index, row ->
                 val content: @Composable () -> Unit = {
                     ServerItemColumn(
                         row = row,
                         isSelected = row.guid == selectedGuid,
-                        doubleColumnDisplay = true,
+                        reorderIndex = index.takeIf { canReorder },
+                        itemCount = rows.size,
                         actions = actions
                     )
                 }
@@ -274,7 +300,7 @@ private fun ServerListPage(
                 .verticalScrollbar(listState),
             contentPadding = contentPadding
         ) {
-            itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
+            itemsIndexed(items = rows, key = { _, item -> item.guid }) { index, row ->
                 if (canReorder && reorderableState != null) {
                     ReorderableItem(
                         reorderableState,
@@ -288,9 +314,12 @@ private fun ServerListPage(
                                 scope = itemScope,
                                 isDragging = isDragging
                             ) {
-                                ServerItemRow(
+                                ServerListItem(
                                     row = row,
                                     isSelected = row.guid == selectedGuid,
+                                    doubleColumnDisplay = false,
+                                    reorderIndex = index,
+                                    itemCount = rows.size,
                                     actions = actions
                                 )
                             }
@@ -298,9 +327,12 @@ private fun ServerListPage(
                         }
                     }
                 } else {
-                    ServerItemRow(
+                    ServerListItem(
                         row = row,
                         isSelected = row.guid == selectedGuid,
+                        doubleColumnDisplay = false,
+                        reorderIndex = null,
+                        itemCount = rows.size,
                         actions = actions
                     )
                     ItemDivider()
@@ -345,31 +377,20 @@ private fun LocateTargetEffect(
 }
 
 @Composable
-private fun ServerItemRow(
-    row: ServerRowUiModel,
-    isSelected: Boolean,
-    actions: ServerRowActions
-) {
-    ServerListItem(
-        row = row,
-        isSelected = isSelected,
-        doubleColumnDisplay = false,
-        actions = actions
-    )
-}
-
-@Composable
 private fun ServerItemColumn(
     row: ServerRowUiModel,
     isSelected: Boolean,
-    doubleColumnDisplay: Boolean,
+    reorderIndex: Int?,
+    itemCount: Int,
     actions: ServerRowActions
 ) {
     Column {
         ServerListItem(
             row = row,
             isSelected = isSelected,
-            doubleColumnDisplay = doubleColumnDisplay,
+            doubleColumnDisplay = true,
+            reorderIndex = reorderIndex,
+            itemCount = itemCount,
             actions = actions
         )
         ItemDivider()
@@ -381,6 +402,8 @@ private fun ServerListItem(
     row: ServerRowUiModel,
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,
+    reorderIndex: Int?,
+    itemCount: Int,
     actions: ServerRowActions
 ) {
     val testResult = if (row.testDelayMillis == 0L) {
@@ -388,21 +411,47 @@ private fun ServerListItem(
     } else {
         stringResource(R.string.server_test_delay_value, row.testDelayMillis)
     }
-    val selectedStateDescription = if (isSelected) {
-        stringResource(R.string.acc_selected_server)
+    val testResultAccessibility = when {
+        row.testDelayMillis < 0L -> stringResource(R.string.acc_server_test_failed)
+        row.testDelayMillis == 0L -> ""
+        else -> pluralStringResource(
+            R.plurals.server_test_delay_accessibility_value,
+            row.testDelayMillis.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            row.testDelayMillis,
+        )
+    }
+    val description = row.accessibilityDescription(
+        testResult = testResultAccessibility,
+        prefix = if (isSelected) stringResource(R.string.acc_selected_server) else null,
+    )
+    val itemActions = serverAccessibilityActions(row.profile.configType.isComplexType()).map { action ->
+        val label = when (action) {
+            ServerMenuAction.Edit -> stringResource(R.string.acc_edit_config_named, row.remarks)
+            ServerMenuAction.Delete -> stringResource(R.string.acc_delete_config_named, row.remarks)
+            else -> stringResource(action.labelRes)
+        }
+        CustomAccessibilityAction(label) {
+            actions.perform(action, row)
+            true
+        }
+    }
+    val accessibilityActions = itemActions + if (reorderIndex != null) {
+        ReorderCommand.availableAt(reorderIndex, itemCount).map { command ->
+            CustomAccessibilityAction(stringResource(command.labelRes)) { actions.move(row.guid, command) }
+        }
     } else {
-        null
+        emptyList()
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
-            .semantics {
-                if (selectedStateDescription != null) {
-                    stateDescription = selectedStateDescription
-                }
+            .clickable(onClickLabel = stringResource(R.string.acc_select_server)) { actions.select(row.guid) }
+            // Keep native activation, but move the child buttons into the row's action menu.
+            .clearAndSetSemantics {
+                contentDescription = description
+                customActions = accessibilityActions
             }
-            .clickable { actions.select(row.guid) }
     ) {
         Box(
             Modifier
@@ -442,21 +491,21 @@ private fun ServerListItem(
                     IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_share_24dp),
-                            stringResource(R.string.title_configuration_share),
+                            stringResource(R.string.acc_share_config_named, row.remarks),
                             Modifier.size(24.dp)
                         )
                     }
-                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {
+                    IconButton(onClick = { actions.perform(ServerMenuAction.Edit, row) }, Modifier.size(36.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_edit_24dp),
-                            stringResource(R.string.acc_edit),
+                            stringResource(R.string.acc_edit_config_named, row.remarks),
                             Modifier.size(24.dp)
                         )
                     }
                     IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
                         Icon(
                             painterResource(R.drawable.ic_delete_24dp),
-                            stringResource(R.string.acc_delete),
+                            stringResource(R.string.acc_delete_config_named, row.remarks),
                             Modifier.size(24.dp)
                         )
                     }

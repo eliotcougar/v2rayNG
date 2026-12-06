@@ -63,6 +63,7 @@ import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 object CoreServiceManager {
 
@@ -82,6 +83,8 @@ object CoreServiceManager {
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val coreLifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val xhttpWakeRefresh = XhttpWakeRefresh()
+    private val stopping = AtomicBoolean(false)
+    private val restartStopFeedback = RestartStopFeedback<Service>()
 
     @Volatile private var runningProfileGuid = ""
     private val networkResetMutex = Mutex()
@@ -511,7 +514,7 @@ object CoreServiceManager {
             }
             if (attempt != null) TetheringCoreSync.onStarted(service, guid, config.remarks.orEmpty(), result.content, usesHevTun)
             if (!isReload) {
-                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, config.remarks.orEmpty())
             }
             NotificationManager.startSpeedNotification()
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
@@ -531,12 +534,25 @@ object CoreServiceManager {
             TetheringCoreLifecycle.clearLaunch()
             return@withLaunchLock
         }
+        if (!stopping.compareAndSet(false, true)) return@withLaunchLock
+        val announce = restartStopFeedback.shouldAnnounceStop(service)
+        val wasRunning = isRunning()
         val awaitNativeStop = TetheringCoreLifecycle.onStopping(service)
         val teardown = releaseCoreResources(service, "stop", awaitNativeStop)
-
-        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
-        if (!TetheringCoreLifecycle.onStopped(service, teardown)) unregisterCoreReceiver(service, "stop")
+        val protectedRestart = TetheringCoreLifecycle.onStopped(service, teardown)
+        if (!protectedRestart) unregisterCoreReceiver(service, "stop")
+        coreLifecycleScope.launch {
+            try {
+                teardown?.join()
+                if (!isRunning() && announce && !protectedRestart) {
+                    val event = if (wasRunning) AppConfig.MSG_STATE_STOP_SUCCESS else AppConfig.MSG_STATE_NOT_RUNNING
+                    MessageHelper.sendMsg2UI(service, event, "")
+                }
+            } finally {
+                stopping.set(false)
+            }
+        }
     }
 
     private fun registerCoreReceiver(context: Context) {
@@ -982,7 +998,7 @@ object CoreServiceManager {
                     if (!protectedRestart) {
                         coreLifecycleScope.launch {
                             try {
-                                serviceControl.stopService()
+                                restartStopFeedback.requestRestartStop(service, serviceControl::stopService)
                                 delay(500L)
                                 LauncherManager.startService(service)
                             } finally {
@@ -1046,4 +1062,26 @@ object CoreServiceManager {
             }
         }
     }
+}
+
+internal suspend fun stopCoreAndConfirm(stop: suspend () -> Unit, isRunning: () -> Boolean): Boolean {
+    stop()
+    return !isRunning()
+}
+
+/** A restart suppresses feedback for the outgoing service's shutdown only. */
+internal class RestartStopFeedback<T : Any> {
+    private val restartingService = AtomicReference<T?>(null)
+
+    fun requestRestartStop(service: T, requestStop: () -> Unit) {
+        restartingService.set(service)
+        try {
+            requestStop()
+        } catch (error: Exception) {
+            restartingService.compareAndSet(service, null)
+            throw error
+        }
+    }
+
+    fun shouldAnnounceStop(service: T): Boolean = !restartingService.compareAndSet(service, null)
 }

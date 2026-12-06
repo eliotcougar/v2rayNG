@@ -131,7 +131,7 @@ internal object TetheringCoreLifecycle {
             if (error != null && error !is CancellationException) onFailure(error)
         }
         stop.start()
-        stop.takeIf { waitForStop }
+        stop
     }
 
     fun restartIfNeeded(

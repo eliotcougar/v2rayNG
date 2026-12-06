@@ -34,6 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,7 +46,6 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
-import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.MmkvManager
@@ -52,6 +56,8 @@ import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
+import com.v2ray.ang.ui.mobile.compose.rememberAccessibilityActionFeedback
+import com.v2ray.ang.ui.mobile.compose.reorderAccessibilityActions
 import com.v2ray.ang.ui.mobile.compose.reorderableDragHandle
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import sh.calvin.reorderable.ReorderableItem
@@ -216,17 +222,36 @@ fun ProxyChainScreen(
     val showDelete = editGuid.isNotEmpty() && !isRunning
 
     val lazyListState = rememberLazyListState()
+    val actionFeedback = rememberAccessibilityActionFeedback()
+    val moveMember: (String, String) -> Boolean = { fromKey, toKey ->
+        val reordered = moveProxyChainMember(members, memberKeys, fromKey, toKey)
+        if (reordered == null) {
+            false
+        } else {
+            members = reordered.first
+            memberKeys = reordered.second
+            true
+        }
+    }
+    val requestMemberRemoval: (String) -> Boolean = { memberKey ->
+        val index = memberKeys.indexOf(memberKey)
+        if (index < 0) {
+            false
+        } else if (members[index].isBlank()) {
+            val (remainingMembers, remainingKeys) = withoutProxyChainMember(members, memberKeys, memberKey)
+            members = remainingMembers
+            memberKeys = remainingKeys
+            true
+        } else {
+            memberToDeleteKey = memberKey
+            true
+        }
+    }
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
-        val fromIndex = memberKeys.indexOf(from.key)
-        val toIndex = memberKeys.indexOf(to.key)
-        if (fromIndex != -1 && toIndex != -1) {
-            val reordered = members.toMutableList()
-            val reorderedKeys = memberKeys.toMutableList()
-            if (reordered.moveItem(fromIndex, toIndex)) {
-                reorderedKeys.moveItem(fromIndex, toIndex)
-                members = reordered
-                memberKeys = reorderedKeys
-            }
+        val fromKey = from.key as? String
+        val toKey = to.key as? String
+        if (fromKey != null && toKey != null) {
+            moveMember(fromKey, toKey)
         }
     }
 
@@ -299,6 +324,15 @@ fun ProxyChainScreen(
 
             itemsIndexed(items = members, key = { index, _ -> memberKeys[index] }) { index, member ->
                 val memberKey = memberKeys[index]
+                val accessibilityActions = listOf(
+                    CustomAccessibilityAction(
+                        label = stringResource(R.string.acc_remove),
+                        action = { requestMemberRemoval(memberKey) },
+                    )
+                ) + reorderAccessibilityActions(index, members.size, actionFeedback) { command ->
+                    val targetIndex = command.targetIndex(memberKeys.indexOf(memberKey), memberKeys.size)
+                    targetIndex != null && moveMember(memberKey, memberKeys[targetIndex])
+                }
                 ReorderableItem(reorderableState, key = memberKey) { isDragging ->
                     val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
                     Surface(
@@ -318,6 +352,7 @@ fun ProxyChainScreen(
                             Box(
                                 modifier = Modifier
                                     .then(with(this@ReorderableItem) { reorderableDragHandle() })
+                                    .semantics { hideFromAccessibility() }
                                     .padding(4.dp)
                             ) {
                                 Icon(
@@ -329,7 +364,8 @@ fun ProxyChainScreen(
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { editingMemberKey = memberKey },
+                                    .clickable { editingMemberKey = memberKey }
+                                    .semantics { customActions = accessibilityActions },
                                 shape = RoundedCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                             ) {
@@ -345,18 +381,11 @@ fun ProxyChainScreen(
                                 )
                             }
                             IconButton(
-                                onClick = {
-                                    if (member.isBlank()) {
-                                        val (remainingMembers, remainingKeys) = withoutProxyChainMember(members, memberKeys, memberKey)
-                                        members = remainingMembers
-                                        memberKeys = remainingKeys
-                                    } else {
-                                        memberToDeleteKey = memberKey
-                                    }
-                                },
+                                onClick = { requestMemberRemoval(memberKey) },
                                 modifier = Modifier
                                     .padding(start = 4.dp)
                                     .size(36.dp)
+                                    .clearAndSetSemantics {}
                             ) {
                                 Icon(
                                     painterResource(R.drawable.ic_delete_24dp),

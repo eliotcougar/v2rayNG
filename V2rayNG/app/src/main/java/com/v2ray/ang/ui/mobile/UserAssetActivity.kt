@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -42,6 +42,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -282,7 +288,7 @@ internal fun UserAssetScreen(
                     modifier = Modifier.padding(16.dp)
                 )
             }
-            itemsIndexed(items = uiState.assets, key = { _, item -> item.guid }) { _, item ->
+            items(items = uiState.assets, key = { it.guid }) { item ->
                 UserAssetItem(
                     item = item,
                     fileMetadata = uiState.fileMetadata[item.guid],
@@ -321,20 +327,39 @@ private fun UserAssetItem(
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val propertiesText = if (fileMetadata != null) {
+    val propertiesText: String
+    val propertiesAccessibilityText: String
+    if (fileMetadata == null) {
+        propertiesText = stringResource(R.string.msg_file_not_found)
+        propertiesAccessibilityText = propertiesText
+    } else {
         val fileSize = Formatter.formatFileSize(context, fileMetadata.length)
         val skeleton = if (DateFormat.is24HourFormat(context)) "yMMMdHm" else "yMMMdhm"
         val formattedDate = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
             .format(Date(fileMetadata.lastModified))
-        "$fileSize  •  $formattedDate"
-    } else {
-        stringResource(R.string.msg_file_not_found)
+        propertiesText = "$fileSize  •  $formattedDate"
+        propertiesAccessibilityText = stringResource(R.string.acc_asset_file_details, fileSize, formattedDate)
     }
     val showEditButton = item.assetUrl.locked != true && item.assetUrl.url != "file"
+    val accessibilityActions = buildList {
+        if (showEditButton) {
+            add(CustomAccessibilityAction(
+                label = stringResource(R.string.acc_edit_asset_named, item.assetUrl.remarks),
+                action = { onEdit(); true },
+            ))
+        }
+        add(CustomAccessibilityAction(
+            label = stringResource(R.string.acc_delete_asset_named, item.assetUrl.remarks),
+            action = { onDeleteClick(); true },
+        ))
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                customActions = accessibilityActions
+            }
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -352,6 +377,9 @@ private fun UserAssetItem(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = propertiesText,
+                modifier = Modifier.clearAndSetSemantics {
+                    text = AnnotatedString(propertiesAccessibilityText)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -367,18 +395,24 @@ private fun UserAssetItem(
             }
         }
         if (showEditButton) {
-            IconButton(onClick = onEdit) {
+            IconButton(
+                onClick = onEdit,
+                modifier = Modifier.clearAndSetSemantics {},
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit_24dp),
-                    contentDescription = stringResource(R.string.acc_edit),
+                    contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
             }
         }
-        IconButton(onClick = onDeleteClick) {
+        IconButton(
+            onClick = onDeleteClick,
+            modifier = Modifier.clearAndSetSemantics {},
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_delete_24dp),
-                contentDescription = stringResource(R.string.acc_delete),
+                contentDescription = null,
                 modifier = Modifier.size(24.dp)
             )
         }
