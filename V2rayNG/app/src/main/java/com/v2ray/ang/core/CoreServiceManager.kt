@@ -8,18 +8,24 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.os.ResultReceiver
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.contracts.IDialerService
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.dto.ConnectionTestResult
+import com.v2ray.ang.dto.CoreUrlDownloadRequest
 import com.v2ray.ang.dto.OutboundTrafficStat
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BrowserDialerMode
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.extension.serializable
+import com.v2ray.ang.handler.CoreDownloadManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
@@ -38,6 +44,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,6 +58,8 @@ object CoreServiceManager {
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
+    private val screenStateReceiver = ScreenStateReceiver()
+    private var urlDownloadScope: CoroutineScope? = null
     private var currentConfig: ProfileItem? = null
     private var currentProfileId = ""
     private var processFinder: XrayProcessFinder? = null
@@ -131,6 +140,8 @@ object CoreServiceManager {
             registerCoreReceiver(TetheringCoreLifecycle.receiverContext(service))
             // Select once, before the VPN builder and HEV read the port. Reloads reuse it.
             SettingsManager.refreshRuntimeSocksPort()
+            urlDownloadScope?.cancel()
+            urlDownloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         }
         val vpnInterface = prepareVpn?.invoke()
         TetheringCoreLifecycle.requireCurrent(attempt) { currentVpnInterface = vpnInterface }
@@ -208,6 +219,8 @@ object CoreServiceManager {
      * Unregisters the service receiver, stops notifications, and shuts down plugins.
      */
     fun stopCoreLoop() = TetheringCoreLifecycle.withLaunchLock {
+        urlDownloadScope?.cancel()
+        urlDownloadScope = null
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService()
         if (service == null) {
@@ -407,42 +420,83 @@ object CoreServiceManager {
             }
 
             ensureActive()
-            val initialResult = ConnectionTestResult(
-                delayMillis = time,
-                errorMessage = errorStr,
-                country = null,
-                ipAddress = null,
-            )
-            withContext(Dispatchers.Main.immediate) {
-                if (isRunning()) {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, initialResult, requestId)
-                } else {
-                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
-                    return@withContext
-                }
-            }
-
             if (time >= 0) {
-                val endpoint = SpeedtestManager.getRemoteIPInfo()
-                if (endpoint != null && (endpoint.country != null || endpoint.ipAddress != null)) {
-                    ensureActive()
-                    val fullResult = ConnectionTestResult(
-                        delayMillis = time,
-                        errorMessage = errorStr,
-                        country = endpoint.country,
-                        ipAddress = endpoint.ipAddress,
-                    )
-                    withContext(Dispatchers.Main.immediate) {
-                        if (isRunning()) {
-                            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, fullResult, requestId)
-                        }
-                    }
-                }
+                val interim = ConnectionTestResult(time, errorStr, isFinal = false)
+                if (!publishConnectionTestResult(service, requestId, interim)) return@launch
             }
+            val endpoint = if (time >= 0) getConnectionTestEndpoint() else null
+            val result = ConnectionTestResult(time, errorStr, endpoint?.country, endpoint?.ipAddress)
+            publishConnectionTestResult(service, requestId, result)
         }.invokeOnCompletion { cause ->
             if (cause is CancellationException) {
                 MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
             }
+        }
+    }
+
+    private suspend fun publishConnectionTestResult(
+        service: Service,
+        requestId: String,
+        result: ConnectionTestResult,
+    ): Boolean = withContext(Dispatchers.Main.immediate) {
+        if (isRunning() && !isReloading) {
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
+            true
+        } else {
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
+            false
+        }
+    }
+
+    private fun getConnectionTestEndpoint(): SpeedtestManager.RemoteEndpointInfo? {
+        val fetchViaCore: ((String) -> String?)? = if (SettingsManager.shouldUseCoreForAppRequests()) {
+            { url -> coreController.getUrlContent(url, currentOutboundTag()) }
+        } else {
+            null
+        }
+        return SpeedtestManager.getRemoteIPInfo(fetchViaCore)
+    }
+
+    private fun currentOutboundTag(): String =
+        if (currentConfig?.configType == EConfigType.POLICYGROUP) {
+            coreController.getBalancerOutbound(AppConfig.TAG_BALANCER)
+        } else {
+            AppConfig.TAG_PROXY
+        }
+
+    private fun downloadUrlThroughCore(request: CoreUrlDownloadRequest): Pair<Int, Bundle?> {
+        if (
+            !isRunning() ||
+            isReloading ||
+            !SettingsManager.shouldUseCoreForAppRequests()
+        ) {
+            // The daemon accepted the request. A reload or settings race must not retry it directly.
+            return CoreDownloadManager.RESULT_FAILED to null
+        }
+        val service = getService() ?: return CoreDownloadManager.RESULT_FAILED to null
+        val targetFile = CoreDownloadManager.targetFile(service, request.requestId)
+            ?: return CoreDownloadManager.RESULT_FAILED to null
+        targetFile.delete()
+
+        return try {
+            val headers = coreController.downloadUrlToFileWithHeaders(
+                request.url,
+                currentOutboundTag(),
+                request.headersJson,
+                targetFile.absolutePath,
+                request.timeoutMillis,
+            )
+            if (targetFile.isFile) {
+                Activity.RESULT_OK to Bundle().apply {
+                    putString(CoreUrlDownloadRequest.RESULT_HEADERS, headers)
+                }
+            } else {
+                CoreDownloadManager.RESULT_FAILED to null
+            }
+        } catch (e: Exception) {
+            targetFile.delete()
+            LogUtil.e(AppConfig.TAG, "Failed to download URL through core", e)
+            CoreDownloadManager.RESULT_FAILED to null
         }
     }
 
@@ -528,12 +582,12 @@ object CoreServiceManager {
 
     /**
      * Broadcast receiver for handling messages sent to the service.
-     * Handles registration, service control, and screen events.
+     * Handles internal registration and service-control messages.
      */
     private class ReceiveMessageHandler : BroadcastReceiver() {
         /**
          * Handles received broadcast messages.
-         * Processes service control messages and screen state changes.
+         * Processes service-control messages from another process in this app.
          * @param ctx The context in which the receiver is running.
          * @param intent The intent being received.
          */
@@ -597,8 +651,33 @@ object CoreServiceManager {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
                     measureV2rayDelay(intent.getStringExtra("content").orEmpty())
                 }
-            }
 
+                AppConfig.MSG_DOWNLOAD_URL -> {
+                    if (!isOrderedBroadcast) return
+                    val scope = urlDownloadScope ?: return
+                    val request = intent.serializable<CoreUrlDownloadRequest>("content") ?: return
+                    val resultReceiver = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(
+                            CoreUrlDownloadRequest.EXTRA_RESULT_RECEIVER,
+                            ResultReceiver::class.java,
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(CoreUrlDownloadRequest.EXTRA_RESULT_RECEIVER)
+                    } ?: return
+                    resultCode = Activity.RESULT_OK
+                    scope.launch {
+                        val (code, data) = downloadUrlThroughCore(request)
+                        ensureActive()
+                        resultReceiver.send(code, data)
+                    }
+                }
+            }
+        }
+    }
+
+    private class ScreenStateReceiver : BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Screen off")

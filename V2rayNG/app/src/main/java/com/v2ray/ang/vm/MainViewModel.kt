@@ -257,8 +257,11 @@ class MainViewModel internal constructor(
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
-                if (!uiState.value.isRunning) return
-                _uiState.update { it.copy(isTesting = false, status = MainStatus.ConnectionTest(event.result)) }
+                if (!uiState.value.isRunning || !testRequests.matchesCurrent(event.requestId)) return
+                if (event.result.isFinal) testRequests.completeCurrent(event.requestId)
+                _uiState.update {
+                    it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result))
+                }
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
@@ -284,7 +287,7 @@ class MainViewModel internal constructor(
             }
 
             is MainServiceEvent.MeasureDelayCancelled -> {
-                //if (testRequests.completeCurrent(event.requestId)) resetTestStatus()
+                if (testRequests.completeCurrent(event.requestId)) resetTestStatus()
             }
 
             is MainServiceEvent.MeasureConfigCancelled -> {
@@ -1055,8 +1058,9 @@ class MainViewModel internal constructor(
 
     fun testCurrentServerRealPing() {
         if (!uiState.value.isRunning) return
+        val requestId = testRequests.beginCurrent()
         _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
-        testCurrentServerRealPingService("")
+        testCurrentServerRealPingService(requestId)
     }
 
     private fun onTestsFinished(requestId: String) {
@@ -1234,7 +1238,7 @@ class MainViewModel internal constructor(
         MessageHelper.sendMsg2ServiceForResult(app, AppConfig.MSG_MEASURE_DELAY, requestId) { handled ->
             if (!handled) {
                 viewModelScope.launch {
-                    _uiState.update { it.copy(isTesting = false) }
+                    if (testRequests.completeCurrent(requestId)) resetTestStatus()
                 }
             }
         }

@@ -104,8 +104,10 @@ internal class MainTestRequests {
 
     fun beginCurrent(): String = UUID.randomUUID().toString().also { current = it }
 
+    fun matchesCurrent(id: String): Boolean = id == current
+
     fun completeCurrent(id: String): Boolean {
-        if (id != current) return false
+        if (!matchesCurrent(id)) return false
         current = null
         return true
     }

@@ -274,7 +274,7 @@
 
     <string name="title_pref_socks_port">Porta do proxy local</string>
     <string name="title_pref_enable_local_proxy">Ativar proxy local</string>
-    <string name="summary_pref_enable_local_proxy">Quando desativado, nenhum proxy SOCKS fica disponível, então atualizações de assinatura e ações semelhantes não podem usar o proxy</string>
+    <string name="summary_pref_enable_local_proxy">Quando desativado, as atualizações de assinaturas e ações semelhantes usam o túnel VPN ativo</string>
     <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
     <string name="summary_pref_socks_enable_udp">A autenticação SOCKS5 não é totalmente segura ao usar UDP.</string>
     <string name="summary_pref_socks_port">Porta do proxy local</string>
