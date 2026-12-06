@@ -1,81 +1,79 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
-import android.content.Intent
-import android.os.Bundle
-import android.text.TextUtils
+import androidx.lifecycle.SavedStateHandle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.ui.shortcut.TaskerItem
-import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.handler.RemoteControlManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
-class TaskerViewModel(application: Application) : BaseViewModel(application) {
+data class TaskerItem(val label: String, val guid: String)
+
+internal sealed interface TaskerConfiguration {
+    data class Ready(val item: TaskerItem, val start: Boolean, val token: String) : TaskerConfiguration
+    data object NoSelection : TaskerConfiguration
+    data object AccessDenied : TaskerConfiguration
+}
+
+class TaskerViewModel internal constructor(
+    application: Application,
+    private val savedState: SavedStateHandle,
+    private val remoteControl: RemoteControlManager,
+    private val profiles: MmkvManager
+) : BaseViewModel(application) {
+    constructor(application: Application, savedState: SavedStateHandle) :
+        this(application, savedState, RemoteControlManager, MmkvManager)
 
     private val _items = MutableStateFlow<List<TaskerItem>>(emptyList())
-    val items: StateFlow<List<TaskerItem>> = _items.asStateFlow()
+    val items = _items.asStateFlow()
+    val start = savedState.getStateFlow("start", false)
+    val selectedGuid = savedState.getStateFlow<String?>("guid", null)
 
-    private val _switchState = MutableStateFlow(false)
-    val switchState: StateFlow<Boolean> = _switchState.asStateFlow()
-
-    private val _selectedPosition = MutableStateFlow(-1)
-    val selectedPosition: StateFlow<Int> = _selectedPosition.asStateFlow()
-
-    fun loadTaskerConfig(intent: Intent?) {
-        val taskerItems = mutableListOf<TaskerItem>()
-        taskerItems.add(TaskerItem(label = "Default", guid = AppConfig.TASKER_DEFAULT_GUID))
-
-        MmkvManager.decodeAllServerList().forEach { key ->
-            MmkvManager.decodeServerConfig(key)?.let { config ->
-                taskerItems.add(TaskerItem(label = config.remarks, guid = key))
-            }
+    suspend fun load(callingPackage: String?, initialStart: Boolean?, initialGuid: String?): Boolean {
+        if (savedState.get<Boolean>("initialized") != true) {
+            savedState["start"] = initialStart ?: false
+            savedState["guid"] = initialGuid
+            savedState["initialized"] = true
         }
-        _items.value = taskerItems
-
+        _isLoading.value = true
         try {
-            val bundle = intent?.getBundleExtra(AppConfig.TASKER_EXTRA_BUNDLE)
-            val switch = bundle?.getBoolean(AppConfig.TASKER_EXTRA_BUNDLE_SWITCH, false)
-            val guid = bundle?.getString(AppConfig.TASKER_EXTRA_BUNDLE_GUID, "")
-
-            if (switch != null && !TextUtils.isEmpty(guid)) {
-                _switchState.value = switch
-                _selectedPosition.value = taskerItems.indexOfFirst { it.guid == guid.toString() }
+            val allowed = withContext(Dispatchers.IO) {
+                remoteControl.configurationToken(getApplication(), callingPackage) != null
             }
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to initialize Tasker settings", e)
+            if (!allowed) return false
+            val defaultLabel = getString(R.string.tasker_current_profile)
+            val loadedItems = withContext(Dispatchers.IO) {
+                buildList {
+                    add(TaskerItem(defaultLabel, AppConfig.TASKER_DEFAULT_GUID))
+                    profiles.decodeAllServerList().forEach { guid ->
+                        profiles.decodeServerConfig(guid)?.let { add(TaskerItem(it.remarks, guid)) }
+                    }
+                }
+            }
+            savedState["guid"] = selectedGuid.value?.takeIf { guid -> loadedItems.any { it.guid == guid } }
+            _items.value = loadedItems
+            return true
+        } finally {
+            _isLoading.value = false
         }
     }
 
-    fun setSwitchState(enabled: Boolean) {
-        _switchState.value = enabled
+    fun setStart(value: Boolean) { savedState["start"] = value }
+
+    fun select(guid: String) {
+        if (_items.value.any { it.guid == guid }) savedState["guid"] = guid
     }
 
-    fun setSelectedPosition(position: Int) {
-        _selectedPosition.value = position
-    }
-
-    fun buildResultIntent(): Intent? {
-        val position = _selectedPosition.value
-        val itemsList = _items.value
-        if (position < 0 || position >= itemsList.size) {
-            return null
-        }
-
-        val extraBundle = Bundle()
-        extraBundle.putBoolean(AppConfig.TASKER_EXTRA_BUNDLE_SWITCH, _switchState.value)
-        extraBundle.putString(AppConfig.TASKER_EXTRA_BUNDLE_GUID, itemsList[position].guid)
-
-        val blurb = getString(
-            if (_switchState.value) R.string.tasker_blurb_start else R.string.tasker_blurb_stop,
-            itemsList[position].label
-        )
-
-        return Intent().apply {
-            putExtra(AppConfig.TASKER_EXTRA_BUNDLE, extraBundle)
-            putExtra(AppConfig.TASKER_EXTRA_STRING_BLURB, blurb)
-        }
+    internal suspend fun configuration(callingPackage: String?): TaskerConfiguration {
+        if (isLoading.value) return TaskerConfiguration.NoSelection
+        val item = _items.value.firstOrNull { it.guid == selectedGuid.value } ?: return TaskerConfiguration.NoSelection
+        val token = withContext(Dispatchers.IO) {
+            remoteControl.configurationToken(getApplication(), callingPackage)
+        } ?: return TaskerConfiguration.AccessDenied
+        return TaskerConfiguration.Ready(item, start.value, token)
     }
 }

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.AppPickerActivity
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
@@ -96,7 +97,14 @@ class TvSettingsActivity : BaseComponentActivity() {
                 rows.TvSettingsForm(
                     viewModel, systemVpnSettingsAvailable,
                     onModeHelpClicked = { viewModel.openModeHelp(this@TvSettingsActivity) },
-                    onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this@TvSettingsActivity) }
+                    onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this@TvSettingsActivity) },
+                    onRemoteControlClicked = {
+                        startActivity(AppPickerActivity.createIntent(
+                            this@TvSettingsActivity,
+                            title = getString(R.string.title_remote_control),
+                            remoteControl = true
+                        ))
+                    }
                 )
             }
         }

@@ -169,7 +169,7 @@ class MainViewModel internal constructor(
                 app,
                 serviceReceiver,
                 IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
-                Utils.receiverFlags()
+                ContextCompat.RECEIVER_NOT_EXPORTED
             )
             MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
         }.onFailure {

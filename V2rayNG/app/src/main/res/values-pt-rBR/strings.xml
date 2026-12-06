@@ -664,4 +664,11 @@
     <string name="title_pref_remember_routes_per_wifi_network">Lembrar rotas funcionais por rede Wi-Fi</string>
     <string name="summary_pref_remember_routes_per_wifi_network">Usa o nome da rede Wi-Fi conectada para manter históricos de rotas separados. O Android exige permissão de localização precisa para acessar esse nome.</string>
     <string name="toast_precise_location_required_for_wifi_route_memory">É necessário permitir a localização precisa para ler o nome da rede Wi-Fi</string>
+    <string name="title_remote_control">Acesso de apps de automação</string>
+    <string name="summary_remote_control">Permitir que outros apps controlem o v2rayNG</string>
+    <string name="remote_control_access_required">Permita o acesso deste app em Configurações → Acesso de apps de automação e abra esta ação novamente.</string>
+    <string name="tasker_current_profile">Perfil atual</string>
+    <string name="external_import_title">Importar configuração?</string>
+    <string name="external_import_message">Outro app solicitou a importação de uma configuração. Continue somente se confiar na origem. Os perfis existentes serão mantidos. Para atualizações automáticas, permita o acesso do app de automação em Configurações → %1$s.</string>
+    <string name="external_import_confirm">Importar</string>
 </resources>

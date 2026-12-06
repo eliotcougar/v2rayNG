@@ -75,7 +75,12 @@ class SettingsActivity : BaseComponentActivity() {
             viewModel = viewModel,
             onBackClick = { finish() },
             onModeHelpClicked = { viewModel.openModeHelp(this) },
-            onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this) }
+            onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this) },
+            onRemoteControlClicked = {
+                startActivity(AppPickerActivity.createIntent(
+                    this, title = getString(R.string.title_remote_control), remoteControl = true
+                ))
+            }
         )
     }
 }
@@ -86,7 +91,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
     onModeHelpClicked: () -> Unit,
-    onSystemVpnSettingsClicked: () -> Unit
+    onSystemVpnSettingsClicked: () -> Unit,
+    onRemoteControlClicked: () -> Unit
 ) {
     val scrollState = rememberScrollState()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -680,6 +686,11 @@ fun SettingsScreen(
                 onExpandedChange = { advancedSettingsExpanded = it }
             )
             if (advancedSettingsExpanded) {
+                SettingsMenuItem(
+                    title = stringResource(R.string.title_remote_control),
+                    subtitle = stringResource(R.string.summary_remote_control),
+                    onClick = onRemoteControlClicked
+                )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_is_booted),
                     summary = stringResource(R.string.summary_pref_is_booted),

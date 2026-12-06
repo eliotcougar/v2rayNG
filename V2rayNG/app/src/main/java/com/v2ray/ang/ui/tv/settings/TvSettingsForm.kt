@@ -31,7 +31,8 @@ internal fun TvSettingsRows.TvSettingsForm(
     viewModel: SettingsViewModel,
     systemVpnSettingsAvailable: Boolean,
     onModeHelpClicked: () -> Unit,
-    onSystemVpnSettingsClicked: () -> Unit
+    onSystemVpnSettingsClicked: () -> Unit,
+    onRemoteControlClicked: () -> Unit
 ) {
     var rememberRoutesPerWifiNetwork by rememberMmkvBool(AppConfig.PREF_REMEMBER_ROUTES_PER_WIFI_NETWORK, false)
     val requestWifiIdentityPermission = rememberLauncherForActivityResult(
@@ -582,6 +583,11 @@ internal fun TvSettingsRows.TvSettingsForm(
         onExpandedChange = { advancedSettingsExpanded = it }
     )
     if (advancedSettingsExpanded) {
+        MenuRow(
+            title = stringResource(R.string.title_remote_control),
+            subtitle = stringResource(R.string.summary_remote_control),
+            onClick = onRemoteControlClicked
+        )
         SwitchRow(
             title = stringResource(R.string.title_pref_is_booted),
             summary = stringResource(R.string.summary_pref_is_booted),
