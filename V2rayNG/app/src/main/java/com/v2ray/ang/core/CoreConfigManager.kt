@@ -469,10 +469,10 @@ object CoreConfigManager {
         v2rayConfig.fakedns = null
         v2rayConfig.stats = null
         v2rayConfig.policy = null
-        // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
+        // Keep the configured multiplex settings for XDrive, where all streams use Mux.Cool.
         v2rayConfig.outbounds
             .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
-            .forEach { key -> key.mux = null }
+            .forEach { it.settings?.multiplex = null }
     }
 
     internal fun prepareSpeedtestRouting(v2rayConfig: V2rayConfig) {
@@ -731,8 +731,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }
@@ -769,8 +768,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }

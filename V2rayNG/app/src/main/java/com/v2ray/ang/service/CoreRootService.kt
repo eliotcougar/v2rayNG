@@ -57,6 +57,7 @@ class CoreRootService : Service(), ServiceControl {
     }
 
     override fun onDestroy() {
+        CoreServiceManager.cancelXHTTPWakeRefresh(this)
         super.onDestroy()
         lifecycle.onDestroy()
     }

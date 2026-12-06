@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.ResultReceiver
+import android.os.PowerManager
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
@@ -80,6 +81,7 @@ object CoreServiceManager {
     private var receiverContext: Context? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val coreLifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val xhttpWakeRefresh = XhttpWakeRefresh()
 
     @Volatile private var runningProfileGuid = ""
     private val networkResetMutex = Mutex()
@@ -93,6 +95,7 @@ object CoreServiceManager {
 
     var serviceControl: SoftReference<ServiceControl>? = null
         set(value) {
+            if (field?.get() !== value?.get()) xhttpWakeRefresh.stop()
             field = value
             val service = value?.get()?.getService()
             CoreNativeManager.initCoreEnv(service)
@@ -429,7 +432,10 @@ object CoreServiceManager {
         val vpnInterface = prepareVpn?.invoke()
         TetheringCoreLifecycle.requireCurrent(attempt) { currentVpnInterface = vpnInterface }
         launchCore(service, vpnInterface, attempt)
-        TetheringCoreLifecycle.requireCurrent(attempt) { startNetworkMonitor(service) }
+        TetheringCoreLifecycle.requireCurrent(attempt) {
+            xhttpWakeRefresh.start { retireXHTTPClientsAfterDeviceIdle(service) }
+            startNetworkMonitor(service)
+        }
     }
 
     @Throws(Exception::class)
@@ -540,6 +546,7 @@ object CoreServiceManager {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
         }
         ContextCompat.registerReceiver(context, mMsgReceive, coreFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         try {
@@ -568,6 +575,7 @@ object CoreServiceManager {
     }
 
     private fun releaseCoreResources(service: Service, phase: String, awaitNativeStop: Boolean): Deferred<Unit>? {
+        xhttpWakeRefresh.stop()
         coreRecoveryEnabled.set(false)
         primaryPolicyBalancerAvailable.set(false)
         stopActiveOutboundPolling()
@@ -633,6 +641,27 @@ object CoreServiceManager {
         )
         networkMonitor = monitor
         monitor.register()
+    }
+
+    internal fun cancelXHTTPWakeRefresh(service: Service) {
+        if (getService() === service) xhttpWakeRefresh.stop()
+    }
+
+    private fun retireXHTTPClientsAfterDeviceIdle(service: Service) {
+        if (getService() !== service) return
+        val powerManager = service.getSystemService(PowerManager::class.java) ?: return
+        if (powerManager.isDeviceIdleMode) return
+
+        try {
+            // The controller checks its running instance while holding the native lifecycle lock.
+            val retired = coreController.retireXHTTPClients()
+            LogUtil.i(AppConfig.TAG, "StartCore-Manager: Retired $retired cached XHTTP clients after device idle")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "StartCore-Manager: mode=${service.javaClass.simpleName}, phase=wake, " +
+                    "profile=${MmkvManager.getSelectServer()}, operation=retireXHTTPClients", e)
+        }
     }
 
     private fun handleNetworkEvent(service: Service, event: NetworkMonitor.NetworkEvent) {
@@ -1004,10 +1033,16 @@ object CoreServiceManager {
                     NotificationManager.stopSpeedNotification()
                 }
 
+                PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> {
+                    val powerManager = ctx?.getSystemService(PowerManager::class.java) ?: return
+                    xhttpWakeRefresh.onDeviceIdleModeChanged(powerManager.isDeviceIdleMode)
+                }
+
                 Intent.ACTION_SCREEN_ON -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Screen on")
                     NotificationManager.startSpeedNotification()
                 }
+
             }
         }
     }
