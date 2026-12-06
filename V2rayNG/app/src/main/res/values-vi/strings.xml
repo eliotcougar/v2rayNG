@@ -81,6 +81,7 @@
     <string name="server_lab_alterid">ID bổ sung (AlterID)</string>
     <string name="server_lab_security">Thuật toán mã hóa</string>
     <string name="server_lab_network">Giao thức truyền tải (Network)</string>
+    <string name="tv_option_unset">Chưa đặt</string>
     <string name="server_lab_more_function">Truyền tải</string>
     <string name="server_lab_head_type">Kiểu ngụy trang (Type)</string>
     <string name="server_lab_mode_type">Chế độ gRPC</string>

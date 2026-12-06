@@ -83,6 +83,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">təhlükəsizlik</string>
     <string name="server_lab_network">Şəbəkə</string>
+    <string name="tv_option_unset">Təyin edilməyib</string>
     <string name="server_lab_more_function">Nəqliyyat protokolu</string>
     <string name="server_lab_head_type">başlıq növü</string>
     <string name="server_lab_mode_type">gRPC rejimi</string>

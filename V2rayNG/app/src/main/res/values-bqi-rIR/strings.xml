@@ -83,6 +83,7 @@
     <string name="server_lab_alterid">شناسه جایگۊزین</string>
     <string name="server_lab_security">ٱمنیت</string>
     <string name="server_lab_network">شبکه</string>
+    <string name="tv_option_unset">تنظیم نوابیڌه</string>
     <string name="server_lab_more_function">جاگورو</string>
     <string name="server_lab_head_type">نوع هدر</string>
     <string name="server_lab_mode_type">هالت gRPC</string>

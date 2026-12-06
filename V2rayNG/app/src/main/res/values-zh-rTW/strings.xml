@@ -81,6 +81,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">安全性</string>
     <string name="server_lab_network">網路</string>
+    <string name="tv_option_unset">未設定</string>
     <string name="server_lab_more_function">底層傳輸方式 (transport)</string>
     <string name="server_lab_head_type">標頭類型</string>
     <string name="server_lab_mode_type">gRPC 傳輸模式 (mode)</string>

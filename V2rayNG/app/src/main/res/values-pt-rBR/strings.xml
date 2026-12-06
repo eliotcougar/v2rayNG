@@ -64,6 +64,7 @@
     <string name="server_lab_alterid">alterId</string>
     <string name="server_lab_security">segurança</string>
     <string name="server_lab_network">Rede</string>
+    <string name="tv_option_unset">Não definido</string>
     <string name="server_lab_more_function">Transporte</string>
     <string name="server_lab_head_type">tipo de cabeçalho</string>
     <string name="server_lab_mode_type">modo gRPC</string>

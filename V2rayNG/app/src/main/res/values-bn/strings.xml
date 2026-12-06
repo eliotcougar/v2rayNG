@@ -83,6 +83,7 @@
     <string name="server_lab_alterid">অলটারআইডি</string>
     <string name="server_lab_security">নিরাপত্তা</string>
     <string name="server_lab_network">নেটওয়ার্ক</string>
+    <string name="tv_option_unset">সেট করা হয়নি</string>
     <string name="server_lab_more_function">ট্রান্সপোর্ট</string>
     <string name="server_lab_head_type">হেড টাইপ</string>
     <string name="server_lab_mode_type">gRPC মোড</string>

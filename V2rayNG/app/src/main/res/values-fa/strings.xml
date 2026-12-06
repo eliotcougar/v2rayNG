@@ -83,6 +83,7 @@
     <string name="server_lab_alterid">شناسه جایگزین</string>
     <string name="server_lab_security">امنیت</string>
     <string name="server_lab_network">شبکه</string>
+    <string name="tv_option_unset">تنظیم نشده</string>
     <string name="server_lab_more_function">انتقال</string>
     <string name="server_lab_head_type">نوع هدر</string>
     <string name="server_lab_mode_type">حالت gRPC</string>
