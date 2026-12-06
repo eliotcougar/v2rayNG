@@ -22,6 +22,7 @@ import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.tv.server.TvCustomEditorActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
+import com.v2ray.ang.ui.tv.backup.TvBackupActivity
 import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.tv.routing.TvRoutingSettingActivity
 import kotlin.math.roundToInt
@@ -56,6 +57,7 @@ class TvMainActivity : MainActivity() {
                     MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
                     MainDestination.UserAssets -> startActivity(Intent(this, TvUserAssetActivity::class.java))
                     MainDestination.PerAppProxy -> startActivity(Intent(this, TvPerAppProxyActivity::class.java))
+                    MainDestination.BackupRestore -> startActivity(Intent(this, TvBackupActivity::class.java))
                     else -> onNavigate(destination)
                 }
             }
