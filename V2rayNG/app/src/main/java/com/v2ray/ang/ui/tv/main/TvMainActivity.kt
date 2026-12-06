@@ -17,8 +17,9 @@ import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
 import com.v2ray.ang.ui.tv.perappproxy.TvPerAppProxyActivity
 import com.v2ray.ang.ui.tv.server.TvOutboundEditorActivity
-import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
 import com.v2ray.ang.ui.tv.server.TvGroupEditorActivity
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult
+import com.v2ray.ang.ui.tv.server.TvCustomEditorActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.vm.MainViewModel
@@ -69,6 +70,7 @@ class TvMainActivity : MainActivity() {
         } ?: return false
         val screen = when {
             type == EConfigType.POLICYGROUP || type == EConfigType.PROXYCHAIN -> TvGroupEditorActivity::class.java
+            action is MainAction.EditServer && (type == EConfigType.CUSTOM || type == EConfigType.CUSTOM_OUTBOUND) -> TvCustomEditorActivity::class.java
             TvOutboundEditorActivity.supports(type) -> TvOutboundEditorActivity::class.java
             else -> return false
         }
