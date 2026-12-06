@@ -515,21 +515,10 @@ object MmkvManager {
             val previousProfile = profileFullStorage.decodeString(guid) ?: return@withProfileIndexLock false
             val config = JsonUtil.fromJson(previousProfile, ProfileItem::class.java) ?: return@withProfileIndexLock false
             if (config.configType != type || (type != EConfigType.CUSTOM && type != EConfigType.CUSTOM_OUTBOUND)) return@withProfileIndexLock false
-            val previousRaw = serverRawStorage.decodeString(guid)
             update(config)
-            val nextProfile = JsonUtil.toJson(config)
-            try {
-                requireStorageWrite(serverRawStorage.encode(guid, raw), "Failed to update raw profile payload")
-                requireStorageWrite(profileFullStorage.encode(guid, nextProfile), "Failed to update profile payload")
-            } catch (error: Exception) {
-                runCatching {
-                    if (previousRaw == null) serverRawStorage.remove(guid)
-                    else requireStorageWrite(serverRawStorage.encode(guid, previousRaw), "Failed to restore raw profile payload")
-                }.onFailure(error::addSuppressed)
-                runCatching {
-                    requireStorageWrite(profileFullStorage.encode(guid, previousProfile), "Failed to restore profile payload")
-                }.onFailure(error::addSuppressed)
-                throw error
+            runStorageMutationTransaction {
+                writeRawProfilePayload(guid, raw)
+                writeProfilePayload(guid, config)
             }
             true
         }
@@ -1118,6 +1107,10 @@ object MmkvManager {
     private fun writeRoutingRulesets(rulesetList: List<RulesetItem>?): Boolean {
         val content = if (rulesetList.isNullOrEmpty()) "" else JsonUtil.toJson(rulesetList)
         return encodeSettings(PREF_ROUTING_RULESET, content)
+    }
+
+    internal fun initializeRoutingRulesets(defaults: List<RulesetItem>): Boolean = withRoutingRulesetLock {
+        !decodeRoutingRulesets().isNullOrEmpty() || writeRoutingRulesets(withUniqueRoutingRuleIds(defaults))
     }
 
     //endregion

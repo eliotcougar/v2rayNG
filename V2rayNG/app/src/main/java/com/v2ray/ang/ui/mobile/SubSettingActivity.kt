@@ -1,5 +1,11 @@
 package com.v2ray.ang.ui.mobile
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+
 import android.content.Intent
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
@@ -16,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -98,7 +105,7 @@ fun SubSettingScreen(
 ) {
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
     var showMenu by remember { mutableStateOf(false) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by rememberSaveable { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<SubscriptionDeleteTarget?>(null) }
     val confirmRemove = MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)
 
@@ -236,8 +243,10 @@ fun SubSettingScreen(
                 val accessibilityActions = itemActions + reorderAccessibilityActions(
                     currentIndex = index,
                     itemCount = subscriptions.size,
-                    onFeedback = actionFeedback,
-                    onMove = { command -> viewModel.move(subCache.guid, command) },
+                    onFeedback = {},
+                    onMove = { command ->
+                        viewModel.move(subCache.guid, command) { actionFeedback(resources.getString(R.string.acc_moved)) }
+                    },
                 )
                 ReorderableItem(reorderableState, key = subCache.guid) { isDragging ->
                     ReorderableListItem(
@@ -284,6 +293,14 @@ fun SubSettingScreen(
         QRCodeDialog(
             bitmap = qrCodeBitmap,
             onDismiss = viewModel::dismissQRCode
+        )
+    }
+
+    if (showUpdateDialog) {
+        SubscriptionUpdateDialog(
+            onLoadingStateChanged = { viewModel.setLoading(it) },
+            onUpdated = { viewModel.reload() },
+            onDismiss = { showUpdateDialog = false }
         )
     }
 

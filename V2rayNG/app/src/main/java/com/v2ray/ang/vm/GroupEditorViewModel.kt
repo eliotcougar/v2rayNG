@@ -117,7 +117,7 @@ internal class GroupEditorViewModel(application: Application) : BaseViewModel(ap
             val deleted = withContext(Dispatchers.IO) {
                 if (guid.isBlank() || guid == MmkvManager.getSelectServer()) false
                 else {
-                    MmkvManager.removeServer(guid)
+                    check(MmkvManager.removeServer(guid)) { "Could not remove profile $guid" }
                     true
                 }
             }
@@ -132,7 +132,7 @@ internal class GroupEditorViewModel(application: Application) : BaseViewModel(ap
         val config = MmkvManager.decodeServerConfig(guid) ?: ProfileItem.create(type)
         config.update()
         if (config.subscriptionId.isEmpty() && !targetGroupId.isNullOrEmpty()) config.subscriptionId = targetGroupId
-        return MmkvManager.encodeServerConfig(guid, config)
+        return checkNotNull(MmkvManager.encodeServerConfig(guid, config)) { "Could not save profile $guid" }
     }
 
     private fun runOperation(operation: String, guid: String, action: suspend () -> Unit) {

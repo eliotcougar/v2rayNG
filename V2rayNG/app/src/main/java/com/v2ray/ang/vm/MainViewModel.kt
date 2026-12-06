@@ -305,7 +305,7 @@ class MainViewModel internal constructor(
                 _uiState.update {
                     it.copy(
                         isTesting = testRequests.isTesting,
-                        status = status,
+                        status = if (testRequests.bulk == null) status else it.status,
                         lastConnectionTest = status.takeIf { event.result.isFinal },
                     )
                 }
@@ -348,7 +348,7 @@ class MainViewModel internal constructor(
             }
 
             is MainServiceEvent.MeasureDelayCancelled -> {
-                if (testRequests.completeCurrent(event.requestId)) resetTestStatus()
+                if (testRequests.completeCurrent(event.requestId) && testRequests.bulk == null) resetTestStatus()
             }
 
             is MainServiceEvent.MeasureConfigCancelled -> {
@@ -1154,13 +1154,13 @@ class MainViewModel internal constructor(
         cancelAllPingService()
     }
 
-    private fun resetTestStatus() {
-        publishTestAnnouncement(null)
+    private fun resetTestStatus(clearAnnouncements: Boolean = !testRequests.isTesting && uiState.value.lastConnectionTest == null) {
+        if (clearAnnouncements) publishTestAnnouncement(null)
         _uiState.update {
             it.copy(
                 isTesting = testRequests.isTesting,
                 status = if (testRequests.isTesting) MainStatus.Testing
-                else if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
+                else it.lastConnectionTest ?: if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
             )
         }
     }
@@ -1227,7 +1227,11 @@ class MainViewModel internal constructor(
         val requestId = testRequests.beginCurrent()
         publishTestAnnouncement(null)
         _uiState.update {
-            it.copy(isTesting = true, status = MainStatus.Testing, lastConnectionTest = null)
+            it.copy(
+                isTesting = true,
+                status = if (testRequests.bulk == null) MainStatus.Testing else it.status,
+                lastConnectionTest = null,
+            )
         }
         publishTestAnnouncement(MainStatus.Testing)
         testCurrentServerRealPingService(requestId)
@@ -1238,7 +1242,7 @@ class MainViewModel internal constructor(
         _uiState.update {
             it.copy(
                 isTesting = testRequests.isTesting,
-                status = if (testRequests.isTesting) MainStatus.Testing else MainStatus.TestCompleted
+                status = if (testRequests.isTesting) MainStatus.Testing else it.lastConnectionTest ?: MainStatus.TestCompleted
             )
         }
         publishTestAnnouncement(MainStatus.TestCompleted)
@@ -1289,7 +1293,7 @@ class MainViewModel internal constructor(
                     selectedConnectionTarget(state.selectedGuid)
                 } else {
                     state.connectionTargetText
-                }
+                },
                 lastConnectionTest = if (clearConnectionTest) null else state.lastConnectionTest,
             )
         }

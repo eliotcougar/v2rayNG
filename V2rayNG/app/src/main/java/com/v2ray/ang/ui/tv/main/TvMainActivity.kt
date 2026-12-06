@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
@@ -46,12 +45,12 @@ class TvMainActivity : MainActivity() {
         }
     }
 
-    @OptIn(ExperimentalFoundationApi::class)
-    @Composable
     private val qrScanner = registerForActivityResult(TvQrScanContract()) { text ->
         if (text != null) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
     }
 
+    @OptIn(ExperimentalFoundationApi::class)
+    @Composable
     override fun MainContent(mainViewModel: MainViewModel, onAction: (MainAction) -> Unit, onNavigate: (MainDestination) -> Unit) {
         val platform = LocalBringIntoViewSpec.current
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }

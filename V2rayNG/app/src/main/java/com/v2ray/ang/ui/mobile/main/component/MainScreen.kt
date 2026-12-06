@@ -39,6 +39,7 @@ import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
+import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -53,9 +54,11 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
-    val displayText = uiState.idleConnectionTarget?.let { stringResource(R.string.connection_connected_via, it) }
-        ?: mainViewModel.formatStatus(uiState.status)
-    val accessibilityText = mainViewModel.formatConnectionStatusForAccessibility(isRunning)
+    val status = if (isRunning) MainStatus.Connected else MainStatus.Disconnected
+    val targetText = uiState.activeConnectionTarget?.let { stringResource(R.string.connection_connected_via, it) }
+    val displayText = targetText ?: mainViewModel.formatStatus(status)
+    val testDisplayText = uiState.testStatus?.let(mainViewModel::formatStatus)?.replace('\n', ' ').orEmpty()
+    val accessibilityText = targetText ?: mainViewModel.formatConnectionStatusForAccessibility(isRunning)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
@@ -247,7 +250,7 @@ fun MainScreen(
                                 doubleColumnDisplay = doubleColumnDisplay,
                                 searchQuery = searchQuery,
                                 onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
-                                onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
+                                onAction = onAction,
                                 onShareServer = { guid, profile ->
                                     shareTarget = Triple(guid, profile, false)
                                 },
@@ -267,6 +270,7 @@ fun MainScreen(
                 }
                 MainBottomBar(
                     displayText = displayText,
+                    testDisplayText = testDisplayText,
                     accessibilityText = accessibilityText,
                     lastConnectionTest = uiState.lastConnectionTest,
                     testAnnouncements = mainViewModel.testAnnouncements,

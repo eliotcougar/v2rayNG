@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +77,7 @@ private const val TEXT_LINE_HEIGHT_FACTOR = 1.3f
 @Composable
 fun MainBottomBar(
     displayText: String,
+    testDisplayText: String,
     accessibilityText: String,
     lastConnectionTest: MainStatus.ConnectionTest?,
     testAnnouncements: Flow<MainTestAnnouncement?>,
@@ -146,13 +148,13 @@ fun MainBottomBar(
                         .then(connectionActionModifier)
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .fillMaxWidth()
                             // Room for the button on the right; absolute so it does not flip with the language.
                             .absolutePadding(left = 20.dp, right = KNOB_SIZE + knobInset + 8.dp),
-                        contentAlignment = Alignment.CenterStart
+                        horizontalAlignment = Alignment.Start
                     ) {
                         // At most two lines of a fixed line height, shrinking the font if needed, so a longer
                         // message (for example a ping result in Persian) never makes the bar taller.
@@ -168,7 +170,7 @@ fun MainBottomBar(
                                 )
                             ),
                             textAlign = TextAlign.Start,
-                            maxLines = 2,
+                            maxLines = if (testDisplayText.isBlank()) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { layout ->
                                 if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
@@ -177,6 +179,16 @@ fun MainBottomBar(
                             },
                             modifier = Modifier.clearAndSetSemantics { hideFromAccessibility() }
                         )
+                        if (testDisplayText.isNotBlank()) {
+                            Text(
+                                text = testDisplayText,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                            )
+                        }
                     }
                 }
                 val serviceActionLabel = stringResource(if (isRunning) R.string.acc_disconnect else R.string.acc_connect)

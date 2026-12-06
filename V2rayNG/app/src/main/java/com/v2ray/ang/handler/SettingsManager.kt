@@ -55,10 +55,10 @@ object SettingsManager {
      * @param context The application context.
      */
     private fun initRoutingRulesets(context: Context) {
-        val exist = MmkvManager.decodeRoutingRulesets()
-        if (exist.isNullOrEmpty()) {
-            val rulesetList = getPresetRoutingRulesets(context)
-            MmkvManager.encodeRoutingRulesets(rulesetList)
+        if (!MmkvManager.decodeRoutingRulesets().isNullOrEmpty()) return
+        val defaults = getPresetRoutingRulesets(context) ?: return
+        if (!MmkvManager.initializeRoutingRulesets(defaults)) {
+            LogUtil.e(ANG_PACKAGE, "Failed to initialize routing rulesets")
         }
     }
 

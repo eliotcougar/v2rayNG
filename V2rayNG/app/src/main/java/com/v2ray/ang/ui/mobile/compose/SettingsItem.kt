@@ -242,7 +242,7 @@ fun SettingsMenuItem(
         title = title,
         description = subtitle,
         enabled = true,
-        interactionModifier = Modifier.clickable(onClick = onClick),
+        interactionModifier = onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier,
         modifier = modifier
     )
 }

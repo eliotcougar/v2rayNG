@@ -1497,6 +1497,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         val controller = Libv2ray.newCoreController(object : CoreCallbackHandler {
             override fun startup(): Long = 0
             override fun shutdown(): Long = 0
+            override fun onBalancerTargetChanged(balancerTag: String?, outboundTag: String?): Long = 0
             override fun onEmitStatus(code: Long, status: String?): Long {
                 Log.i(TAG, "Hotspot Xray status $code: ${status.orEmpty()}")
                 return 0
@@ -1546,7 +1547,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     companion object {
         private const val TAG = "ShizukuTethering"
         // Bump for service or AIDL changes even when a developer replaces code in place.
-        private const val USER_SERVICE_VERSION = 20_260_781
+        private const val USER_SERVICE_VERSION = 20_260_782
         private const val TETHERING_SERVICE = "tethering"
         private const val TEST_NETWORK_SERVICE = "test_network"
         private val TETHERING_IPV6_PREFIX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -191,7 +191,7 @@ class SubscriptionsViewModel private constructor(
         _qrCode.value = null
     }
 
-    fun move(fromPosition: Int, toPosition: Int): Boolean {
+    fun move(fromPosition: Int, toPosition: Int, onSaved: () -> Unit = {}): Boolean {
         val subscriptions = _subsFlow.value.toMutableList()
         if (!subscriptions.moveItem(fromPosition, toPosition)) return false
 
@@ -202,7 +202,12 @@ class SubscriptionsViewModel private constructor(
             val saved = withContext(ioDispatcher) {
                 MmkvManager.reorderSubscriptions(subscriptions.map { it.guid })
             }
-            if (saved) SettingsChangeManager.makeSetupGroupTab() else toastError(R.string.toast_failure)
+            if (saved) {
+                SettingsChangeManager.makeSetupGroupTab()
+                onSaved()
+            } else {
+                toastError(R.string.toast_failure)
+            }
             val thisJob = currentCoroutineContext()[Job]
             if (orderPersistenceJob === thisJob) {
                 orderPersistenceJob = null
@@ -212,11 +217,11 @@ class SubscriptionsViewModel private constructor(
         return false
     }
 
-    internal fun move(subId: String, command: ReorderCommand): Boolean {
+    internal fun move(subId: String, command: ReorderCommand, onSaved: () -> Unit): Boolean {
         val subscriptions = _subsFlow.value
         val fromPosition = subscriptions.indexOfFirst { it.guid == subId }
         val toPosition = command.targetIndex(fromPosition, subscriptions.size) ?: return false
-        return move(fromPosition, toPosition)
+        return move(fromPosition, toPosition, onSaved)
     }
 
     fun updateSubscriptionsOnly(subId: String? = null) {

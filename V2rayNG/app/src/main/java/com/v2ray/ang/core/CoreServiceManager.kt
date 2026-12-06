@@ -433,7 +433,6 @@ object CoreServiceManager {
             urlDownloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         }
         val vpnInterface = prepareVpn?.invoke()
-        TetheringCoreLifecycle.requireCurrent(attempt) { currentVpnInterface = vpnInterface }
         launchCore(service, vpnInterface, attempt)
         TetheringCoreLifecycle.requireCurrent(attempt) {
             xhttpWakeRefresh.start { retireXHTTPClientsAfterDeviceIdle(service) }
@@ -448,7 +447,6 @@ object CoreServiceManager {
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
@@ -603,7 +601,6 @@ object CoreServiceManager {
         urlDownloadScope = null
         networkMonitor?.unregister()
         networkMonitor = null
-        currentVpnInterface = null
         val teardown = stopNativeCoreAsync(service, phase, awaitNativeStop)
         CoreNativeManager.reconcileBrowserDialer("")
         runCatching { browserDialer?.stop() }
@@ -793,7 +790,7 @@ object CoreServiceManager {
         requestId: String,
         result: ConnectionTestResult,
     ): Boolean = withContext(Dispatchers.Main.immediate) {
-        if (isRunning() && !isReloading) {
+        if (isRunning() && !stopping.get() && networkTransitions.get() == 0) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_RESULT, result, requestId)
             true
         } else {
@@ -821,7 +818,8 @@ object CoreServiceManager {
     private fun downloadUrlThroughCore(request: CoreUrlDownloadRequest): Pair<Int, Bundle?> {
         if (
             !isRunning() ||
-            isReloading ||
+            stopping.get() ||
+            networkTransitions.get() != 0 ||
             !SettingsManager.shouldUseCoreForAppRequests()
         ) {
             // The daemon accepted the request. A reload or settings race must not retry it directly.

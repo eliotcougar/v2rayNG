@@ -43,6 +43,15 @@ data class MainUiState(
 ) {
     internal val idleConnectionTarget: String?
         get() = connectionTargetText.takeIf { status == MainStatus.Connected && it.isNotBlank() }
+
+    internal val activeConnectionTarget: String?
+        get() = connectionTargetText.takeIf { isRunning && it.isNotBlank() }
+
+    internal val testStatus: MainStatus?
+        get() = when (status) {
+            MainStatus.Connected, MainStatus.Disconnected -> null
+            else -> status
+        }
 }
 
 /**
