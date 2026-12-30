@@ -3,9 +3,13 @@ package com.v2ray.ang.ui.userasset
 import android.app.Application
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
+import com.v2ray.ang.handler.CoreFetchResult
+import com.v2ray.ang.util.HttpUtil.DownloadResult
 import com.v2ray.ang.vm.UserAssetViewModel
+import com.v2ray.ang.vm.resolveAssetDownload
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -103,5 +107,34 @@ class UserAssetViewModelTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun nativeAssetResultsDoNotRetryDirectly() {
+        val requests = listOf(UrlContentRequest("https://example.invalid/geoip.dat"))
+        for ((response, expected) in listOf(
+            CoreFetchResult.NotFound to DownloadResult.NotFound,
+            CoreFetchResult.Failed to DownloadResult.Failure,
+            CoreFetchResult.Success(Unit) to DownloadResult.Success,
+        )) {
+            assertEquals(expected, resolveAssetDownload(response, requests) { error("unexpected direct retry") })
+        }
+    }
+
+    @Test
+    fun inactiveCoreKeepsHttpFallbackOrderAndMissingAssetStatus() {
+        val direct = UrlContentRequest("https://example.invalid/geoip.dat")
+        val requests = listOf(direct.copy(httpPort = 8080), direct)
+        val attempts = mutableListOf<Int>()
+        val result = resolveAssetDownload(CoreFetchResult.NotApplicable, requests) {
+            attempts.add(it.httpPort)
+            if (it.httpPort == 0) DownloadResult.Failure else DownloadResult.NotFound
+        }
+        assertEquals(DownloadResult.NotFound, result)
+        assertEquals(listOf(8080, 0), attempts)
+        assertEquals(DownloadResult.Success, resolveAssetDownload(CoreFetchResult.Unavailable, requests) {
+            assertEquals(direct, it)
+            DownloadResult.Success
+        })
     }
 }

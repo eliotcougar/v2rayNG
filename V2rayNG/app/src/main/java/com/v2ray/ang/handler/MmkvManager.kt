@@ -25,6 +25,8 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.BalancerStrategyType
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
@@ -265,7 +267,11 @@ object MmkvManager {
         if (json.isNullOrBlank()) {
             return null
         }
-        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
+        return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.apply {
+            if (configType == EConfigType.POLICYGROUP) {
+                policyGroupType = BalancerStrategyType.normalizeStoredValue(policyGroupType)
+            }
+        }
     }
 
 
@@ -772,9 +778,9 @@ object MmkvManager {
      * @param assetid The asset ID.
      * @param assetItem The asset item.
      */
-    fun encodeAsset(assetid: String, assetItem: AssetUrlItem) {
+    fun encodeAsset(assetid: String, assetItem: AssetUrlItem): Boolean {
         val key = assetid.ifBlank { Utils.getUuid() }
-        assetStorage.encode(key, JsonUtil.toJson(assetItem))
+        return assetStorage.encode(key, JsonUtil.toJson(assetItem))
     }
 
     /**

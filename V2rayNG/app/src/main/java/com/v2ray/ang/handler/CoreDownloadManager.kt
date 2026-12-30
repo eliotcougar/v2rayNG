@@ -28,11 +28,13 @@ internal sealed interface CoreFetchResult<out T> {
     data class Success<T>(val value: T) : CoreFetchResult<T>
     data object NotApplicable : CoreFetchResult<Nothing>
     data object Unavailable : CoreFetchResult<Nothing>
+    data object NotFound : CoreFetchResult<Nothing>
     data object Failed : CoreFetchResult<Nothing>
 }
 
 internal object CoreDownloadManager {
     const val RESULT_FAILED = Activity.RESULT_FIRST_USER
+    const val RESULT_NOT_FOUND = Activity.RESULT_FIRST_USER + 1
 
     private const val CACHE_DIRECTORY = "core_url_downloads"
     private const val COMPLETION_GRACE_MILLIS = 5_000L
@@ -62,6 +64,7 @@ internal object CoreDownloadManager {
 
         CoreFetchResult.NotApplicable -> CoreFetchResult.NotApplicable
         CoreFetchResult.Unavailable -> CoreFetchResult.Unavailable
+        CoreFetchResult.NotFound -> CoreFetchResult.NotFound
         CoreFetchResult.Failed -> CoreFetchResult.Failed
     }
 
@@ -93,6 +96,7 @@ internal object CoreDownloadManager {
 
         CoreFetchResult.NotApplicable -> CoreFetchResult.NotApplicable
         CoreFetchResult.Unavailable -> CoreFetchResult.Unavailable
+        CoreFetchResult.NotFound -> CoreFetchResult.NotFound
         CoreFetchResult.Failed -> CoreFetchResult.Failed
     }
 
@@ -177,6 +181,7 @@ internal object CoreDownloadManager {
                 CoreFetchResult.Failed
             }
 
+            RESULT_NOT_FOUND -> CoreFetchResult.NotFound
             Activity.RESULT_CANCELED -> CoreFetchResult.Unavailable
             else -> CoreFetchResult.Failed
         }

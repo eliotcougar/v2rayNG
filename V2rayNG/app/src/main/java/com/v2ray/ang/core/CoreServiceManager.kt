@@ -430,7 +430,7 @@ object CoreServiceManager {
         return try {
             val tag = currentOutboundTag()
             if (assetIsActive != null) {
-                coreController.downloadAssetToFile(
+                val found = coreController.downloadAssetIfAvailable(
                     request.url, tag, request.headersJson, targetFile.absolutePath, request.timeoutMillis,
                     AssetDownloadObserver { assetIsActive() },
                 )
@@ -438,6 +438,7 @@ object CoreServiceManager {
                     targetFile.delete()
                     return CoreDownloadManager.RESULT_FAILED to null
                 }
+                if (!found) return CoreDownloadManager.RESULT_NOT_FOUND to null
                 return if (targetFile.isFile) Activity.RESULT_OK to null else CoreDownloadManager.RESULT_FAILED to null
             }
             val headers = coreController.downloadUrlToFileWithHeaders(

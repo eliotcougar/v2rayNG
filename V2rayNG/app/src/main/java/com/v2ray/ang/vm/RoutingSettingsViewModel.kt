@@ -127,7 +127,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun update(position: Int, item: RulesetItem) {
-        if (position in rulesets.indices) {
+        if (!isLoading.value && position in rulesets.indices) {
             rulesets[position] = item
             SettingsManager.saveRoutingRuleset(position, item)
             _rulesetsFlow.value = rulesets.toList()
@@ -135,20 +135,22 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun move(fromPosition: Int, toPosition: Int) {
-        if (rulesets.moveItem(fromPosition, toPosition)) {
+        if (!isLoading.value && rulesets.moveItem(fromPosition, toPosition)) {
             MmkvManager.encodeRoutingRulesets(rulesets)
             _rulesetsFlow.value = rulesets.toList()
         }
     }
 
     fun importPredefined(type: RoutingType) {
+        if (isLoading.value) return
         launchLoading {
             try {
-                withContext(Dispatchers.IO) {
+                val saved = withContext(Dispatchers.IO) {
                     SettingsManager.resetRoutingRulesetsFromPresets(app, type)
                 }
-                reload()
-                toastSuccess(R.string.toast_success)
+                finishImport(saved)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import predefined ruleset", e)
                 toastError(R.string.toast_failure)
@@ -177,6 +179,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun importRulesets(content: String?) {
+        if (isLoading.value) return
         launchLoading {
             if (content.isNullOrBlank()) {
                 toastError(R.string.toast_failure)
@@ -186,18 +189,22 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
             val result = withContext(Dispatchers.IO) {
                 val rulesetContent = resolveRulesetImportContent(content, coreFetch = { request ->
                     CoreDownloadManager.fetchText(app, request, includeDefaultUserAgent = false)
-                })
+                }, beforeProxyRetry = { ensureActive() })
                 ensureActive()
                 SettingsManager.resetRoutingRulesets(rulesetContent)
             }
 
-            if (result) {
-                reload()
-                toastSuccess(R.string.toast_success)
-            } else {
-                toastError(R.string.toast_failure)
-            }
+            finishImport(result)
         }
+    }
+
+    private fun finishImport(saved: List<RulesetItem>?) {
+        if (saved == null) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        replaceRules(saved)
+        toastSuccess(R.string.toast_success)
     }
 }
 
@@ -207,6 +214,7 @@ internal fun List<RulesetItem>.editableRulePosition(id: String, loading: Boolean
 internal fun resolveRulesetImportContent(
     content: String,
     coreFetch: (UrlContentRequest) -> CoreFetchResult<String>,
+    beforeProxyRetry: () -> Unit = {},
     isNetworkUrl: (String) -> Boolean = URLUtil::isNetworkUrl,
     directFetch: (UrlContentRequest) -> String? = HttpUtil::getUrlContent,
     proxyFetch: (UrlContentRequest) -> String? = { request ->
@@ -226,8 +234,11 @@ internal fun resolveRulesetImportContent(
     return when (val result = coreFetch(request)) {
         is CoreFetchResult.Success -> result.value
         CoreFetchResult.NotApplicable -> directFetch(request).takeUnless { it.isNullOrEmpty() }
-            ?: proxyFetch(request)
+            ?: run {
+                beforeProxyRetry()
+                proxyFetch(request)
+            }
         // Like subscription imports, keep eligible user-provided URLs on the core path.
-        CoreFetchResult.Unavailable, CoreFetchResult.Failed -> null
+        CoreFetchResult.Unavailable, CoreFetchResult.NotFound, CoreFetchResult.Failed -> null
     }
 }

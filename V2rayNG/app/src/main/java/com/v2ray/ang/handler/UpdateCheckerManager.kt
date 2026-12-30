@@ -84,7 +84,7 @@ object UpdateCheckerManager {
     ): String {
         val response = when (val result = coreFetch()) {
             is CoreFetchResult.Success -> result.value
-            CoreFetchResult.Failed -> null
+            CoreFetchResult.NotFound, CoreFetchResult.Failed -> null
             CoreFetchResult.Unavailable -> directFetch()
             CoreFetchResult.NotApplicable -> directFetch().takeUnless { it.isNullOrEmpty() }
                 ?: proxyFetch()
