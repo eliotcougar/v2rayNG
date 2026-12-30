@@ -72,27 +72,41 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     val subsFlow: StateFlow<List<SubscriptionCache>> = _subsFlow.asStateFlow()
     private val storage = Mutex()
 
-    internal fun reloadInBackground() = editStoredList("reload") { reload() }
+    internal fun reloadInBackground() = editStoredList("reload") {
+        replaceSubscriptions(withContext(Dispatchers.IO) { MmkvManager.decodeSubscriptions() })
+    }
 
     internal fun setEnabled(subId: String, enabled: Boolean) = editStoredList("set enabled", subId) {
-        val current = MmkvManager.decodeSubscription(subId) ?: return@editStoredList
-        subscriptionEnabledChange(current, enabled)?.let { update(subId, it) }
+        val updated = withContext(Dispatchers.IO) {
+            subscriptionEnabledChange(MmkvManager.decodeSubscription(subId), enabled)?.also {
+                MmkvManager.encodeSubscription(subId, it)
+            }
+        } ?: return@editStoredList
+        publishSubscription(subId, updated)
     }
 
     internal fun moveById(fromId: String, toId: String) = editStoredList("move", fromId) {
-        move(subscriptions.indexOfFirst { it.guid == fromId }, subscriptions.indexOfFirst { it.guid == toId })
+        withContext(Dispatchers.IO) {
+            moveStored(subscriptions.indexOfFirst { it.guid == fromId }, subscriptions.indexOfFirst { it.guid == toId })
+        }
     }
 
     internal fun removeInBackground(subId: String) = editStoredList("remove", subId) {
         // Deleting the last group can create a replacement Default group.
-        if (remove(subId)) reload()
+        if (subscriptions.none { it.guid == subId }) return@editStoredList
+        val groups = withContext(Dispatchers.IO) {
+            SettingsManager.removeSubscriptionWithDefault(subId)
+            SettingsChangeManager.makeSetupGroupTab()
+            MmkvManager.decodeSubscriptions()
+        }
+        replaceSubscriptions(groups)
     }
 
-    private fun editStoredList(operation: String, id: String? = null, edit: () -> Unit) =
+    private fun editStoredList(operation: String, id: String? = null, edit: suspend () -> Unit) =
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 // An edit queued before an onResume reload must be visible to that reload.
-                storage.withLock { withContext(Dispatchers.IO) { edit() } }
+                storage.withLock { edit() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -101,65 +115,35 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
             }
         }
 
-    fun getAll(): List<SubscriptionCache> = subscriptions.toList()
-
-    fun reload() {
+    private fun replaceSubscriptions(groups: List<SubscriptionCache>) {
         subscriptions.clear()
-        subscriptions.addAll(MmkvManager.decodeSubscriptions())
+        subscriptions.addAll(groups)
         _subsFlow.value = subscriptions.toList()
     }
 
-    fun remove(subId: String): Boolean {
-        val changed = subscriptions.removeAll { it.guid == subId }
-        if (changed) {
-            SettingsManager.removeSubscriptionWithDefault(subId)
-            SettingsChangeManager.makeSetupGroupTab()
-        }
-        _subsFlow.value = subscriptions.toList()
-        return changed
-    }
-
-    fun update(subId: String, item: SubscriptionItem) {
-        val idx = subscriptions.indexOfFirst { it.guid == subId }
-        if (idx >= 0) {
-            subscriptions[idx] = SubscriptionCache(subId, item)
-            MmkvManager.encodeSubscription(subId, item)
-        }
+    private fun publishSubscription(subId: String, item: SubscriptionItem) {
+        val index = subscriptions.indexOfFirst { it.guid == subId }
+        if (index < 0) return
+        subscriptions[index] = SubscriptionCache(subId, item)
         _subsFlow.value = subscriptions.toList()
     }
 
     internal fun setAutoUpdate(subId: String, enabled: Boolean): Boolean {
         if (!pendingAutoUpdates.add(subId)) return false
-        viewModelScope.launch {
-            try {
-                val current = withContext(Dispatchers.IO) {
-                    MmkvManager.decodeSubscription(subId)
-                }
-                val updated = subscriptionAutoUpdateChange(current, enabled) ?: return@launch
-                if (enabled && updated.updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES) {
-                    toastError(R.string.toast_invalid_update_interval)
-                    return@launch
-                }
-                withContext(Dispatchers.IO) {
-                    MmkvManager.encodeSubscription(subId, updated)
-                    SubscriptionUpdater.syncOne(subId = subId)
-                }
-                val index = subscriptions.indexOfFirst { it.guid == subId }
-                if (index >= 0) {
-                    subscriptions[index] = SubscriptionCache(subId, updated)
-                    _subsFlow.value = subscriptions.toList()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription periodic update change failed: $subId", e)
-                toastError(R.string.toast_failure)
-                return@launch
-            } finally {
-                pendingAutoUpdates.remove(subId)
+        editStoredList("set auto update", subId) {
+            val current = withContext(Dispatchers.IO) { MmkvManager.decodeSubscription(subId) }
+            val updated = subscriptionAutoUpdateChange(current, enabled) ?: return@editStoredList
+            if (enabled && updated.updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES) {
+                toastError(R.string.toast_invalid_update_interval)
+                return@editStoredList
             }
+            withContext(Dispatchers.IO) {
+                MmkvManager.encodeSubscription(subId, updated)
+                SubscriptionUpdater.syncOne(subId = subId)
+            }
+            publishSubscription(subId, updated)
             _autoUpdateChanges.emit(enabled)
-        }
+        }.invokeOnCompletion { pendingAutoUpdates.remove(subId) }
         return true
     }
 
@@ -184,6 +168,16 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     }
 
     fun move(fromPosition: Int, toPosition: Int): Boolean {
+        // Drag callbacks need an immediate result. Never save a stale order during a removal.
+        if (!storage.tryLock()) return false
+        return try {
+            moveStored(fromPosition, toPosition)
+        } finally {
+            storage.unlock()
+        }
+    }
+
+    private fun moveStored(fromPosition: Int, toPosition: Int): Boolean {
         if (subscriptions.moveItem(fromPosition, toPosition)) {
             MmkvManager.encodeSubsList(subscriptions.mapTo(mutableListOf()) { it.guid })
             SettingsChangeManager.makeSetupGroupTab()
@@ -203,7 +197,7 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         SubscriptionUpdateViewModel(app).updateSubscriptionsOnly(
             subId = subId,
             onLoadingStateChanged = { loading -> setLoading(loading) },
-            onUpdated = { reload() }
+            onUpdated = { reloadInBackground() }
         )
     }
 }

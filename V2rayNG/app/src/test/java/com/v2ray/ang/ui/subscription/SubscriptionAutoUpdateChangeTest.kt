@@ -66,6 +66,14 @@ class SubscriptionAutoUpdateChangeTest {
     }
 
     @Test
+    fun consecutiveTogglesKeepBothChangesInEitherOrder() {
+        val original = SubscriptionItem(url = "https://example.invalid/sub", enabled = true, autoUpdate = false)
+        val expected = original.copy(enabled = false, autoUpdate = true)
+        assertEquals(expected, subscriptionAutoUpdateChange(subscriptionEnabledChange(original, false), true))
+        assertEquals(expected, subscriptionEnabledChange(subscriptionAutoUpdateChange(original, true), false))
+    }
+
+    @Test
     fun enabledChangeStillSupportsLocalGroups() {
         val current = SubscriptionItem(url = "", enabled = false)
         assertEquals(current.copy(enabled = true), subscriptionEnabledChange(current, true))

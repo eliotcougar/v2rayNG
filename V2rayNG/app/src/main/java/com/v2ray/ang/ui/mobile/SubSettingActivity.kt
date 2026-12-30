@@ -81,11 +81,11 @@ class SubSettingActivity : BaseComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        viewModel.reload()
+        viewModel.reloadInBackground()
     }
 
     private fun removeSub(subId: String) {
-        viewModel.remove(subId)
+        viewModel.removeInBackground(subId)
     }
 }
 
