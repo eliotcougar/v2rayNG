@@ -4,6 +4,7 @@ import android.app.Application
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
+import com.v2ray.ang.handler.MmkvTestStore
 import com.v2ray.ang.vm.UserAssetViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,7 +16,7 @@ import java.io.File
 import java.nio.file.Files
 
 class UserAssetViewModelTest {
-    private val viewModel = UserAssetViewModel(mock(Application::class.java))
+    private val viewModel = MmkvTestStore().use { UserAssetViewModel(mock(Application::class.java)) }
 
     @Test
     fun builtInIdentitySurvivesReloadAndSourceChange() {

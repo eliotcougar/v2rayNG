@@ -80,19 +80,19 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         if (!validateCommonConfig(state, config)) return false
         if (!validateProtocolConfig(config)) return false
 
-        val savedGuid = persistServer(editGuid, subscriptionId, config)
+        val savedGuid = persistServer(editGuid, subscriptionId, config) ?: return false
         onSaved(savedGuid, isRunning)
         return true
     }
 
-    private fun persistServer(editGuid: String, subscriptionId: String?, config: ProfileItem): String {
+    private fun persistServer(editGuid: String, subscriptionId: String?, config: ProfileItem): String? {
         config.description = AngConfigManager.generateDescription(config)
         if (config.subscriptionId.isEmpty() && !subscriptionId.isNullOrEmpty()) {
             config.subscriptionId = subscriptionId
         }
         val savedGuid = MmkvManager.encodeServerConfig(editGuid, config) ?: run {
             toastError(R.string.toast_failure)
-            return false
+            return null
         }
         toastSuccess(R.string.toast_success)
         return savedGuid
@@ -123,7 +123,7 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             return error
         }
         writeProfile("save", guid) {
-            ProfileSaved(persistServer(guid, subscriptionId, config))
+            persistServer(guid, subscriptionId, config)?.let(::ProfileSaved)
         }
         return null
     }
