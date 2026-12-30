@@ -16,6 +16,8 @@ import com.v2ray.ang.util.JsonUtil
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -61,7 +63,7 @@ class RoutingSettingsViewModelTest {
         val imported = RulesetItem(id = "imported")
         saved = JsonUtil.toJson(listOf(first, second))
         viewModel.reload()
-        assertTrue(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(imported))))
+        assertNotNull(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(imported))))
 
         assertFalse(viewModel.move(first.id, second.id))
         assertFalse(viewModel.move(first.id, ReorderCommand.MoveDown))
@@ -76,7 +78,7 @@ class RoutingSettingsViewModelTest {
         val imported = RulesetItem(id = "imported")
         saved = JsonUtil.toJson(listOf(first, second))
         viewModel.reload()
-        assertTrue(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(imported))))
+        assertNotNull(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(imported))))
 
         assertTrue(viewModel.move(first.id, ReorderCommand.MoveToBottom))
         assertTrue(viewModel.setEnabled(second.id, false))
@@ -184,7 +186,7 @@ class RoutingSettingsViewModelTest {
         viewModel.reload()
         repeat(2) {
             val retainedIds = viewModel.getAll().filter { it.locked == true }.map { it.id }
-            assertTrue(SettingsManager.resetRoutingRulesets(exported))
+            assertNotNull(SettingsManager.resetRoutingRulesets(exported))
             viewModel.reload()
             val loaded = viewModel.getAll()
             assertEquals(retainedIds, loaded.take(retainedIds.size).map { it.id })
@@ -201,7 +203,7 @@ class RoutingSettingsViewModelTest {
         saved = JsonUtil.toJson(listOf(locked, RulesetItem(id = "old")))
         viewModel.reload()
 
-        assertTrue(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(locked.copy(locked = false), replacement))))
+        assertNotNull(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(locked.copy(locked = false), replacement))))
         viewModel.reload()
 
         assertEquals(listOf(locked, replacement), viewModel.getAll())
@@ -215,7 +217,7 @@ class RoutingSettingsViewModelTest {
         whenever(storage.encode(any<String>(), any<String>())).thenReturn(false)
 
         mockStatic(Log::class.java).use {
-            assertFalse(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(RulesetItem(id = "new")))))
+            assertNull(SettingsManager.resetRoutingRulesets(JsonUtil.toJson(listOf(RulesetItem(id = "new")))))
         }
 
         assertEquals(original, saved)
@@ -229,7 +231,7 @@ class RoutingSettingsViewModelTest {
         saved = JsonUtil.toJson(listOf(locked, RulesetItem(id = "old")))
         val context = presetContext(JsonUtil.toJson(listOf(locked.copy(locked = false), other)))
 
-        assertTrue(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
+        assertNotNull(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
 
         assertEquals(listOf(locked, other), MmkvManager.decodeRoutingRulesets())
     }
@@ -242,7 +244,7 @@ class RoutingSettingsViewModelTest {
         val context = presetContext(JsonUtil.toJson(listOf(RulesetItem(id = "new"))))
 
         mockStatic(Log::class.java).use {
-            assertFalse(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
+            assertNull(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
         }
 
         assertEquals(original, saved)
@@ -255,7 +257,7 @@ class RoutingSettingsViewModelTest {
 
         mockStatic(Log::class.java).use {
             for (content in listOf("", "[]", "null", "invalid JSON")) {
-                assertFalse(SettingsManager.resetRoutingRulesetsFromPresets(presetContext(content), RoutingType.WHITE))
+                assertNull(SettingsManager.resetRoutingRulesetsFromPresets(presetContext(content), RoutingType.WHITE))
                 assertEquals(original, saved)
             }
         }
@@ -268,7 +270,7 @@ class RoutingSettingsViewModelTest {
         whenever(context.assets.open(RoutingType.WHITE.fileName)).thenThrow(IOException("Asset unavailable"))
 
         mockStatic(Log::class.java).use {
-            assertFalse(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
+            assertNull(SettingsManager.resetRoutingRulesetsFromPresets(context, RoutingType.WHITE))
         }
 
         verify(storage, never()).encode(any<String>(), any<String>())

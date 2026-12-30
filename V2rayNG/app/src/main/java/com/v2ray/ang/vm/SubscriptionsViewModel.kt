@@ -2,7 +2,10 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionCache
@@ -17,6 +20,7 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal fun subscriptionAutoUpdateChange(
@@ -41,7 +47,15 @@ internal fun subscriptionEnabledChange(
     ?.takeIf { it.enabled != enabled }
     ?.copy(enabled = enabled)
 
-class SubscriptionsViewModel(application: Application) : BaseViewModel(application) {
+class SubscriptionsViewModel private constructor(application: Application, loadImmediately: Boolean) : BaseViewModel(application) {
+    constructor(application: Application) : this(application, true)
+
+    companion object {
+        internal val deferredLoadFactory = viewModelFactory {
+            initializer { SubscriptionsViewModel(checkNotNull(this[APPLICATION_KEY]), loadImmediately = false) }
+        }
+    }
+
     private val pendingAutoUpdates = mutableSetOf<String>()
     // Ephemeral acknowledgements: completion must not wait for a screen to resume or replay
     // an old result after an edit. Durable subscription state is exposed by subsFlow.
@@ -52,10 +66,40 @@ class SubscriptionsViewModel(application: Application) : BaseViewModel(applicati
     private val _qrCode = MutableStateFlow<Bitmap?>(null)
     internal val qrCode = _qrCode.asStateFlow()
     private val subscriptions: MutableList<SubscriptionCache> =
-        MmkvManager.decodeSubscriptions().toMutableList()
+        if (loadImmediately) MmkvManager.decodeSubscriptions().toMutableList() else mutableListOf()
 
     private val _subsFlow = MutableStateFlow(subscriptions.toList())
     val subsFlow: StateFlow<List<SubscriptionCache>> = _subsFlow.asStateFlow()
+    private val storage = Mutex()
+
+    internal fun reloadInBackground() = editStoredList("reload") { reload() }
+
+    internal fun setEnabled(subId: String, enabled: Boolean) = editStoredList("set enabled", subId) {
+        val current = MmkvManager.decodeSubscription(subId) ?: return@editStoredList
+        subscriptionEnabledChange(current, enabled)?.let { update(subId, it) }
+    }
+
+    internal fun moveById(fromId: String, toId: String) = editStoredList("move", fromId) {
+        move(subscriptions.indexOfFirst { it.guid == fromId }, subscriptions.indexOfFirst { it.guid == toId })
+    }
+
+    internal fun removeInBackground(subId: String) = editStoredList("remove", subId) {
+        // Deleting the last group can create a replacement Default group.
+        if (remove(subId)) reload()
+    }
+
+    private fun editStoredList(operation: String, id: String? = null, edit: () -> Unit) =
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                // An edit queued before an onResume reload must be visible to that reload.
+                storage.withLock { withContext(Dispatchers.IO) { edit() } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Subscription list: $operation failed (group=$id)", e)
+                toastError(R.string.toast_failure)
+            }
+        }
 
     fun getAll(): List<SubscriptionCache> = subscriptions.toList()
 
@@ -82,30 +126,6 @@ class SubscriptionsViewModel(application: Application) : BaseViewModel(applicati
             MmkvManager.encodeSubscription(subId, item)
         }
         _subsFlow.value = subscriptions.toList()
-    }
-
-    internal fun setEnabled(subId: String, enabled: Boolean) {
-        viewModelScope.launch {
-            try {
-                val updated = withContext(Dispatchers.IO) {
-                    // A background refresh can replace usage metadata after the row was loaded.
-                    val current = MmkvManager.decodeSubscription(subId)
-                    subscriptionEnabledChange(current, enabled)?.also {
-                        MmkvManager.encodeSubscription(subId, it)
-                    } ?: current
-                } ?: return@launch
-                val index = subscriptions.indexOfFirst { it.guid == subId }
-                if (index >= 0) {
-                    subscriptions[index] = SubscriptionCache(subId, updated)
-                    _subsFlow.value = subscriptions.toList()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription update toggle failed: $subId", e)
-                toastError(R.string.toast_failure)
-            }
-        }
     }
 
     internal fun setAutoUpdate(subId: String, enabled: Boolean): Boolean {
@@ -179,8 +199,8 @@ class SubscriptionsViewModel(application: Application) : BaseViewModel(applicati
         return move(fromPosition, toPosition)
     }
 
-    fun updateSubscriptions(subId: String? = null) {
-        SubscriptionUpdateViewModel(app).updateSubscriptions(
+    fun updateSubscriptionsOnly(subId: String? = null) {
+        SubscriptionUpdateViewModel(app).updateSubscriptionsOnly(
             subId = subId,
             onLoadingStateChanged = { loading -> setLoading(loading) },
             onUpdated = { reload() }

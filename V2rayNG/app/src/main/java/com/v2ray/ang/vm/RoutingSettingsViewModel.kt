@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.webkit.URLUtil
+import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.UrlContentRequest
@@ -16,16 +17,23 @@ import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RoutingSettingsViewModel(application: Application) : BaseViewModel(application) {
-    private val changes = Mutex()
+    private companion object {
+        // A newly opened list must read after edits accepted by the previous Activity.
+        val ruleStorage = Mutex()
+    }
 
     private val _rulesetsFlow = MutableStateFlow<List<RulesetItem>>(emptyList())
     val rulesetsFlow: StateFlow<List<RulesetItem>> = _rulesetsFlow.asStateFlow()
@@ -44,7 +52,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
 
     fun getAll(): List<RulesetItem> = _rulesetsFlow.value
 
-    suspend fun reload() = changes.withLock {
+    suspend fun reload() = ruleStorage.withLock {
         _rulesetsFlow.value = withContext(Dispatchers.IO) {
             MmkvManager.decodeRoutingRulesetsForEditing().orEmpty()
         }
@@ -67,26 +75,58 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         moveItem(from, to)
     }
 
-    suspend fun remove(ruleId: String) = changes.withLock {
+    suspend fun remove(ruleId: String) = ruleStorage.withLock {
         _rulesetsFlow.value = withContext(Dispatchers.IO) {
             MmkvManager.removeRoutingRuleset(ruleId)
         }
     }
 
+    internal fun reloadInBackground() {
+        if (isLoading.value) return
+        launchLoading { reload() }
+    }
+
+    internal suspend fun awaitRuleEdits() = ruleStorage.withLock { Unit }
+
+    internal fun setRuleEnabled(id: String, enabled: Boolean) = queueRuleEdit {
+        setEnabled(id, enabled)
+    }
+
+    internal fun removeRule(id: String) = queueRuleEdit { remove(id) }
+
+    internal fun moveRule(id: String, offset: Int) = queueRuleEdit {
+        changeRulesets {
+            val from = indexOfFirst { it.id == id }
+            moveItem(from, from + offset)
+        }
+    }
+
+    private fun queueRuleEdit(edit: suspend () -> Unit) {
+        if (isLoading.value) return
+        // Reserve the shared storage lock in key-event order, including when Back closes the list.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                withContext(NonCancellable) { edit() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to persist routing rule edit", e)
+                toastError(R.string.toast_failure)
+                reloadInBackground()
+            }
+        }
+    }
+
     fun importPredefined(type: RoutingType) {
+        if (isLoading.value) return
         launchLoading {
             try {
-                val restored = withContext(Dispatchers.IO) {
+                val saved = withContext(Dispatchers.IO) {
                     SettingsManager.resetRoutingRulesetsFromPresets(app, type)
                 }
-                if (restored) {
-                    reload()
-                    toastSuccess(R.string.toast_success)
-                } else {
-                    toastError(R.string.toast_failure)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
+                finishImport(saved)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import predefined ruleset", e)
                 toastError(R.string.toast_failure)
@@ -114,7 +154,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         }
     }
 
-    private suspend fun changeRulesets(change: MutableList<RulesetItem>.() -> Boolean): Boolean = changes.withLock {
+    private suspend fun changeRulesets(change: MutableList<RulesetItem>.() -> Boolean): Boolean = ruleStorage.withLock {
         val saved = withContext(Dispatchers.IO) { MmkvManager.changeRoutingRulesets(change) }
             ?: return@withLock false
         _rulesetsFlow.value = saved
@@ -122,6 +162,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun importRulesets(content: String?) {
+        if (isLoading.value) return
         launchLoading {
             if (content.isNullOrBlank()) {
                 toastError(R.string.toast_failure)
@@ -133,6 +174,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                 if (URLUtil.isNetworkUrl(realContent)) {
                     val fetched = HttpUtil.getUrlContent(UrlContentRequest(url = realContent, timeout = 10000))
                     if (fetched.isNullOrEmpty()) {
+                        ensureActive()
                         val proxyUsername = SettingsManager.getSocksUsername()
                         val proxyPassword = SettingsManager.getSocksPassword()
                         val httpPort = SettingsManager.getHttpPort()
@@ -150,15 +192,24 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                     }
                 }
 
+                // A blocking download can finish after the user leaves Routing Settings.
+                ensureActive()
                 SettingsManager.resetRoutingRulesets(realContent)
             }
 
-            if (result) {
-                reload()
-                toastSuccess(R.string.toast_success)
-            } else {
-                toastError(R.string.toast_failure)
-            }
+            finishImport(result)
         }
     }
+
+    private fun finishImport(saved: List<RulesetItem>?) {
+        if (saved == null) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        _rulesetsFlow.value = saved
+        toastSuccess(R.string.toast_success)
+    }
 }
+
+internal fun List<RulesetItem>.editableRulePosition(id: String, loading: Boolean): Int =
+    if (loading) -1 else indexOfFirst { it.id == id }
