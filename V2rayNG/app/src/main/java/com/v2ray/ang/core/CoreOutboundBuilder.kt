@@ -37,20 +37,61 @@ object CoreOutboundBuilder {
         }
 
         outbound ?: return null
-        val network = outbound.streamSettings?.network
-        if ((profileItem.configType == EConfigType.VLESS || profileItem.configType == EConfigType.VMESS) &&
-            network != NetworkType.XHTTP.type &&
-            (network == NetworkType.XDRIVE.type || MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false))
-        ) {
-            outbound.settings?.multiplex = buildMultiplex(
-                xdrive = network == NetworkType.XDRIVE.type,
-                vision = profileItem.configType == EConfigType.VLESS && !outbound.settings?.flow.isNullOrEmpty(),
-                concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"),
-                xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-            )
-        }
+        val ret = updateOutboundWithGlobalSettings(outbound, profileItem)
+        if (!ret) return null
         return outbound
+    }
+
+    /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
+    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean, profileItem: ProfileItem): Boolean {
+        try {
+            var muxEnabled = profileItem.muxEnabled == true
+            val protocol = outbound.protocol
+            if (!(protocol.equals(EConfigType.VLESS.name, true)
+                || protocol.equals(EConfigType.VMESS.name, true))
+            ) {
+                muxEnabled = false
+            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
+                muxEnabled = false
+            }
+
+            if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
+                // Xray-core refuses an xdrive outbound unless Mux carries every connection,
+                // so the profile mux switch does not apply to this transport.
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = buildXdriveMux(
+                    maxInnerConns = profileItem.muxMaxInnerConns,
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns,
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443,
+                    maxReuseTimes = profileItem.muxMaxReuseTimes,
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes,
+                )
+            } else if (muxEnabled) {
+                // XTLS Vision owns the TCP stream, so only the XUDP pool can be multiplexed.
+                val xtlsFlow = protocol.equals(EConfigType.VLESS.name, true)
+                    && !outbound.settings?.flow.isNullOrEmpty()
+                outbound.settings = outbound.settings ?: OutboundBean.OutSettingsBean()
+                outbound.settings!!.multiplex = OutboundBean.OutSettingsBean.MuxBean(
+                    maxInnerConns = if (xtlsFlow) null else {
+                        profileItem.muxMaxInnerConns?.takeIf { it > 0 }
+                            ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+                    },
+                    xudpMaxInnerConns = profileItem.muxXudpMaxInnerConns?.takeIf { it >= 0 }
+                        ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                    xudpProxyUDP443 = profileItem.muxXudpProxyUDP443
+                        ?.takeIf { it == "reject" || it == "allow" || it == "skip" },
+                    maxReuseTimes = if (xtlsFlow) null else profileItem.muxMaxReuseTimes?.takeIf { it >= 0 },
+                    xudpMaxReuseTimes = profileItem.muxXudpMaxReuseTimes?.takeIf { it >= 0 },
+                )
+            } else {
+                outbound.settings?.multiplex = null
+            }
+
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to update outbound with global settings", e)
+            return false
+        }
+        return true
     }
 
     /** Creates an initial outbound template for a protocol type. */
@@ -416,31 +457,26 @@ object CoreOutboundBuilder {
         return settings
     }
 
-    internal fun buildMultiplex(
-        xdrive: Boolean,
-        vision: Boolean,
-        concurrency: String?,
-        xudpConcurrency: String?,
+    /**
+     * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
+     * coerced into the ranges Xray-core accepts for xdrive (no negative pool sizes, no "skip").
+     */
+    fun buildXdriveMux(
+        maxInnerConns: Int?,
+        xudpMaxInnerConns: Int?,
         xudpProxyUDP443: String?,
-    ): OutboundBean.MultiplexBean? {
-        val tcp = concurrency?.trim()?.toShortOrNull()?.toInt() ?: 8
-        val udp = xudpConcurrency?.trim()?.toShortOrNull()?.toInt() ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
-        // Existing settings use zero for the default TCP pool and negative values to disable it.
-        val tcpPool = when {
-            xdrive && tcp <= 0 -> 8
-            vision && !xdrive -> 0
-            tcp == 0 -> 8
-            else -> tcp.coerceAtLeast(0)
-        }
-        val udpPool = if (xdrive && udp < 0) AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt() else udp.coerceAtLeast(0)
-        if (tcpPool == 0 && udpPool == 0) return null
-        val udp443 = when (xudpProxyUDP443) {
-            "allow" -> "allow"
-            "skip" -> if (xdrive) "reject" else "skip"
-            else -> "reject"
-        }
-        return OutboundBean.MultiplexBean(tcpPool, udpPool, udp443)
-    }
+        maxReuseTimes: Int? = null,
+        xudpMaxReuseTimes: Int? = null,
+    ): OutboundBean.OutSettingsBean.MuxBean =
+        OutboundBean.OutSettingsBean.MuxBean(
+            maxInnerConns = maxInnerConns?.takeIf { it > 0 }
+                ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+            xudpMaxInnerConns = xudpMaxInnerConns?.takeIf { it >= 0 }
+                ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it == "reject" || it == "allow" },
+            maxReuseTimes = maxReuseTimes?.takeIf { it >= 0 },
+            xudpMaxReuseTimes = xudpMaxReuseTimes?.takeIf { it >= 0 },
+        )
 
     /**
      * Configures transport settings for an outbound connection.
