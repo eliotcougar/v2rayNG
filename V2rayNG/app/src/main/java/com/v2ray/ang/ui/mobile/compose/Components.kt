@@ -274,9 +274,10 @@ private fun reorderableElevation(isDragging: Boolean) = animateDpAsState(
 )
 
 @Composable
-fun ReorderableCollectionItemScope.reorderableDragHandle(): Modifier {
+fun ReorderableCollectionItemScope.reorderableDragHandle(enabled: Boolean = true): Modifier {
     val hapticFeedback = LocalHapticFeedback.current
     return Modifier.longPressDraggableHandle(
+        enabled = enabled,
         onDragStarted = {
             // Platform haptics honor the user's touch-feedback setting.
             hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -288,6 +289,7 @@ fun ReorderableCollectionItemScope.reorderableDragHandle(): Modifier {
 fun ReorderableListItem(
     scope: ReorderableCollectionItemScope,
     isDragging: Boolean,
+    dragEnabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
     val elevation by reorderableElevation(isDragging)
@@ -298,7 +300,7 @@ fun ReorderableListItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(with(scope) { reorderableDragHandle() }),
+                .then(with(scope) { reorderableDragHandle(dragEnabled) }),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
