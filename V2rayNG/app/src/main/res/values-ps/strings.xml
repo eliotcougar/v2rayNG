@@ -518,4 +518,10 @@
     <string name="action_more">نور</string>
     <string name="action_clear">پاکول</string>
     <string name="connection_connected_tv">وصل دی</string>
+
+    <string name="connection_connected_via">د %s له لارې نښلول شوی</string>
+    <string name="notification_core_recovery_failed">اړیکه بېرته ټینګه نه شوه. د معلوماتو د افشا کېدو د مخنیوي لپاره ترافیک لا هم بند دی. v2rayNG بیا چالان کړئ.</string>
+    <string name="title_pref_remember_routes_per_wifi_network">د هرې وای فای شبکې لپاره د کار وړ لارې په یاد ساتل</string>
+    <string name="summary_pref_remember_routes_per_wifi_network">د نښلول شوې وای فای شبکې له نوم څخه د هرې شبکې د لارو د جلا مخینې ساتلو لپاره کار اخلي. انډرایډ د وای فای نومونه د ځای د معلوماتو په توګه خوندي کوي، نو دقیق ځای ته د لاسرسي اجازه اړینه ده.</string>
+    <string name="toast_precise_location_required_for_wifi_route_memory">د وای فای شبکې د نوم لوستلو لپاره دقیق ځای ته د لاسرسي اجازه اړینه ده</string>
 </resources>

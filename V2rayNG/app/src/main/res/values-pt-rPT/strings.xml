@@ -606,4 +606,10 @@
     <string name="action_back">Voltar</string>
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
+
+    <string name="connection_connected_via">Ligado através de %s</string>
+    <string name="notification_core_recovery_failed">Não foi possível restabelecer a ligação. O tráfego continua bloqueado para evitar fugas de dados. Reinicie o v2rayNG.</string>
+    <string name="title_pref_remember_routes_per_wifi_network">Memorizar rotas disponíveis por rede Wi-Fi</string>
+    <string name="summary_pref_remember_routes_per_wifi_network">Utiliza o nome da rede Wi-Fi para manter um histórico de rotas separado para cada rede. Requer acesso à localização exata porque o Android protege os nomes das redes Wi-Fi como dados de localização.</string>
+    <string name="toast_precise_location_required_for_wifi_route_memory">É necessário permitir o acesso à localização exata para ler o nome da rede Wi-Fi</string>
 </resources>
