@@ -1,5 +1,6 @@
 package com.v2ray.ang.dto
 
+import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
@@ -69,7 +70,6 @@ data class V2rayConfig(
         var settings: OutSettingsBean? = null,
         var streamSettings: StreamSettingsBean? = null,
         val sendThrough: String? = null,
-        var mux: MuxBean? = MuxBean(false),
         var targetStrategy: String? = null
     ) {
         data class OutSettingsBean(
@@ -100,11 +100,37 @@ data class V2rayConfig(
             var reserved: List<Int>? = null,
             var mtu: Int? = null,
             var remoteDNS: List<String>? = null,
+            var multiplex: MuxBean? = null,
+            /*Freedom*/
+            var firewall: List<FreedomFirewallBean>? = null,
         ) {
+            data class FreedomFirewallBean(
+                var action: String? = null,
+                var network: Any? = null,
+                var port: Any? = null,
+                var ip: List<String>? = null,
+                var delay: Any? = null,
+                var logLevel: String? = null,
+                var reply: ReplyBean? = null,
+            ) {
+                data class ReplyBean(
+                    var type: String = "none",
+                    var customResponseData: String? = null,
+                )
+            }
+
             data class WireGuardBean(
                 var publicKey: String = "",
                 var preSharedKey: String? = null,
                 var endpoint: String = ""
+            )
+
+            data class MuxBean(
+                var maxInnerConns: Int? = null,
+                var xudpMaxInnerConns: Int? = null,
+                var xudpProxyUDP443: String? = null,
+                var maxReuseTimes: Int? = null,
+                var xudpMaxReuseTimes: Int? = null,
             )
         }
 
@@ -277,18 +303,33 @@ data class V2rayConfig(
                 )
             }
 
+            /**
+             * Mirrors Xray-core `XDriveConfig` (infra/conf/transport_method.go). Every field is
+             * optional so that a user-supplied extra JSON object can be deserialized into it.
+             */
             data class XdriveSettingsBean(
-                var service: String,
-                var remoteFolder: String,
-                var secrets: List<String>,
-                var concurrency: Int? = null,
-                var flushIntervalMs: Int? = null,
-                var maxPollIntervalMs: Int? = null,
-                var eagerWindowMs: Int? = null,
+                var service: String? = null,
+                var remoteFolder: String? = null,
+                var secrets: List<String>? = null,
                 var segmentBytes: Int? = null,
+                var flushIntervalMs: Int? = null,
                 var pollIntervalMs: Int? = null,
+                var maxPollIntervalMs: Int? = null,
+                var sessionTtlSeconds: Int? = null,
+                var concurrency: Int? = null,
+                var eagerWindowMs: Int? = null,
+                var holeTimeoutMs: Int? = null,
+                var template: JsonObject? = null,
+                var s3: S3Bean? = null,
                 var xmux: XmuxSettingsBean? = null
             ) {
+                data class S3Bean(
+                    var endpoint: String? = null,
+                    var region: String? = null,
+                    var bucket: String? = null,
+                    var pathStyle: Boolean? = null
+                )
+
                 data class XmuxSettingsBean(
                     var maxConnections: Any? = null,
                     var maxConcurrency: Any? = null,
@@ -345,13 +386,6 @@ data class V2rayConfig(
             }
         }
 
-        data class MuxBean(
-            var enabled: Boolean,
-            var concurrency: Int? = null,
-            var xudpConcurrency: Int? = null,
-            var xudpProxyUDP443: String? = null,
-        )
-
         fun getServerAddress(): String? {
             return if (protocol.equals(EConfigType.WIREGUARD.name, true)) {
                 settings?.peers?.firstOrNull()?.endpoint?.substringBeforeLast(":")
@@ -388,7 +422,8 @@ data class V2rayConfig(
         val disableCache: Boolean? = null,
         val queryStrategy: String? = null,
         val disableFallbackIfMatch: Boolean? = null,
-        val enableParallelQuery: Boolean? = null,
+        var serveStale: Boolean? = null,
+        var enableParallelQuery: Boolean? = null,
         val tag: String? = null
     ) {
         data class ServersBean(

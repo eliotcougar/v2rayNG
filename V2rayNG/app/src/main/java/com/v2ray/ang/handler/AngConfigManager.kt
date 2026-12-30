@@ -24,6 +24,7 @@ import com.v2ray.ang.fmt.V2rayNFmt
 import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -191,7 +192,7 @@ object AngConfigManager {
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
-                countSub = parseBatchSubscription(Utils.decode(server))
+                countSub = parseBatchSubscription(Base64Util.decode(server))
             }
             if (countSub > 0) {
                 updateConfigViaSubAll()
@@ -294,7 +295,7 @@ object AngConfigManager {
      * Commits parsed profiles before removing the profiles they replace.
      *
      * @param configs The parsed profiles to save.
-     * @param subid The subscription ID.
+     * @param subid The subscription ID; blank for an import without a subscription, which replaces nothing.
      * @param append Whether to append to the existing server list.
      */
     private fun commitProfiles(
@@ -316,7 +317,8 @@ object AngConfigManager {
             profiles = keyToProfile,
             rawConfigs = rawConfigs,
             subscriptionId = subid,
-            append = append,
+            // A blank subid stores into the default group, whose profiles no subscription can restore.
+            append = append || subid.isBlank(),
             subscriptionUpdate = subscriptionUpdate,
         )
     }
@@ -652,7 +654,7 @@ object AngConfigManager {
         append: Boolean,
         subscriptionUpdate: SubscriptionUpdateCommit? = null,
     ): Int {
-        var count = parseBatchConfig(Utils.decode(server), subid, append, subscriptionUpdate)
+        var count = parseBatchConfig(Base64Util.decode(server), subid, append, subscriptionUpdate)
         if (count <= 0) {
             count = parseBatchConfig(server, subid, append, subscriptionUpdate)
         }

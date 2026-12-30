@@ -1,7 +1,11 @@
 package com.v2ray.ang.handler
 
+import android.text.TextUtils
 import android.util.Log
+import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionItem
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.util.JsonUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,6 +19,7 @@ import org.mockito.kotlin.verify
 
 class SubscriptionIndexTest {
     private lateinit var stores: MmkvTestStore
+    private val profileValues get() = stores.profiles.values
     private val mainValues get() = stores.main.values
     private val subValues get() = stores.subscriptions.values
 
@@ -89,4 +94,52 @@ class SubscriptionIndexTest {
         }
     }
 
+    @Test
+    fun importWithoutSubscriptionKeepsDefaultGroupAndSelection() {
+        val group = "SUB_SERVERS_$DEFAULT_SUBSCRIPTION_ID"
+        storeGroup(group, "")
+
+        assertEquals(1 to 0, importLink(""))
+
+        val imported = profileValues.keys.single { it !in setOf("p1", "p2") }
+        assertEquals("""["$imported","p1","p2"]""", mainValues[group])
+        assertEquals("p2", mainValues["SELECTED_SERVER"])
+        verify(stores.profiles.mmkv, never()).removeValuesForKeys(any())
+    }
+
+    @Test
+    fun subscriptionUpdateStillReplacesItsProfiles() {
+        storeGroup("SUB_SERVERS_a", "a")
+
+        assertEquals(1 to 0, importLink("a"))
+
+        val imported = profileValues.keys.single { it !in setOf("p1", "p2") }
+        assertEquals("""["$imported"]""", mainValues["SUB_SERVERS_a"])
+        assertEquals(imported, mainValues["SELECTED_SERVER"])
+        verify(stores.profiles.mmkv).removeValuesForKeys(arrayOf("p1", "p2"))
+    }
+
+    private fun storeGroup(key: String, subscriptionId: String) {
+        mainValues[key] = """["p1","p2"]"""
+        mainValues["SELECTED_SERVER"] = "p2"
+        listOf("p1", "p2").forEach { guid ->
+            val profile = ProfileItem.create(EConfigType.VLESS).apply {
+                this.subscriptionId = subscriptionId
+                remarks = guid
+            }
+            profileValues[guid] = JsonUtil.toJson(profile)
+        }
+    }
+
+    private fun importLink(subscriptionId: String): Pair<Int, Int> =
+        mockStatic(Log::class.java).use {
+            mockStatic(TextUtils::class.java).use {
+                AngConfigManager.importBatchConfig(LINK, subscriptionId, append = false)
+            }
+        }
+
+    companion object {
+        private const val LINK =
+            "vless://12345678-1234-1234-1234-1234567890ab@vless.example.com:443?type=tcp&encryption=none#Imported"
+    }
 }

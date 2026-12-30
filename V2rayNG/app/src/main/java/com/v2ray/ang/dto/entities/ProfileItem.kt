@@ -21,6 +21,13 @@ data class ProfileItem(
     var flow: String? = null,
     var username: String? = null,
 
+    var muxEnabled: Boolean? = null,
+    var muxMaxInnerConns: Int? = null,
+    var muxXudpMaxInnerConns: Int? = null,
+    var muxXudpProxyUDP443: String? = null,
+    var muxMaxReuseTimes: Int? = null,
+    var muxXudpMaxReuseTimes: Int? = null,
+
     var network: String? = null,
     var headerType: String? = null,
     var host: String? = null,
@@ -37,6 +44,9 @@ data class ProfileItem(
     var authority: String? = null,
     var xhttpMode: String? = null,
     var xhttpExtra: String? = null,
+    var xdriveService: String? = null,
+    var xdriveSecrets: String? = null,
+    var xdriveExtra: String? = null,
     var finalMask: String? = null,
 
     var security: String? = null,
@@ -97,8 +107,8 @@ data class ProfileItem(
 
     fun isGeckoObfs(): Boolean =
         obfs.equals("gecko", ignoreCase = true)
-            || minPacketSize.isNotNullEmpty()
-            || maxPacketSize.isNotNullEmpty()
+                || minPacketSize.isNotNullEmpty()
+                || maxPacketSize.isNotNullEmpty()
 
     /**
      * Dedicated identity for "remove duplicate configurations".
