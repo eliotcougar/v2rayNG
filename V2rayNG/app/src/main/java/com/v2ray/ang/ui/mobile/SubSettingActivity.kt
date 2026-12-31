@@ -304,4 +304,11 @@ fun SubSettingScreen(
         )
     }
 
+    if (showUpdateDialog) {
+        SubscriptionUpdateDialog(
+            onLoadingStateChanged = viewModel::setLoading,
+            onUpdated = { viewModel.reloadInBackground() },
+            onDismiss = { showUpdateDialog = false }
+        )
+    }
 }
