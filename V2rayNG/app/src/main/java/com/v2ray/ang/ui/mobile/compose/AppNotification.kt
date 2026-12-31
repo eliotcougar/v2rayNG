@@ -7,8 +7,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -196,18 +198,16 @@ fun AppNotificationHost(
 
                     val textScrollState = rememberScrollState()
                     Surface(
+                        onClick = onDismiss,
                         modifier = Modifier
                             .fillMaxWidth(0.92f)
                             .widthIn(max = 420.dp)
                             .heightIn(max = maxNotificationCardHeight)
-                            .clickable(
-                                onClickLabel = stringResource(R.string.action_close),
-                                role = Role.Button,
-                                onClick = onDismiss,
-                            ),
+                            .accessibilityClickLabel(stringResource(R.string.action_close))
+                            .semantics { role = Role.Button },
                         shape = RoundedCornerShape(20.dp),
                         color = bgColor,
-                        shadowElevation = 6.dp
+                        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.12f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
