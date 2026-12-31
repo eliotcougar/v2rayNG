@@ -135,11 +135,14 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
     val focusRequesters = remember { List(drawerItems.size) { FocusRequester() } }
     val drawerScrollState = rememberScrollState()
     var focusedIndex by rememberSaveable { mutableIntStateOf(0) }
-    var restoring by remember { mutableStateOf(true) }
+    var restoring by remember(drawerValue) { mutableStateOf(true) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     LaunchedEffect(drawerValue, focusGeneration, windowFocused) {
-        if (drawerValue == TvDrawerValue.Open && windowFocused) {
+        if (drawerValue == TvDrawerValue.Closed) {
+            // The collapsed menu button shares the list's scroll position.
+            drawerScrollState.scrollTo(0)
+        } else if (windowFocused) {
             requestFocusWhenReady(focusRequesters[focusedIndex], focusRequesters.first())
             restoring = false
         }
