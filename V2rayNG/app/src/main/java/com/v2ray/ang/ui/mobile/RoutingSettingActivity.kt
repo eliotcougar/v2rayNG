@@ -57,7 +57,6 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.RoutingType
-import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.helper.QRCodeScanContract
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppDropdownMenuItems
@@ -73,8 +72,6 @@ import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.rememberAccessibilityActionFeedback
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.vm.RoutingSettingsViewModel
-import com.v2ray.ang.util.LogUtil
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -113,18 +110,7 @@ class RoutingSettingActivity : BaseComponentActivity() {
             onEditRule = { position ->
                 startActivity(Intent(this, RoutingEditActivity::class.java).putExtra("position", position))
             },
-            onDeleteRule = { ruleId ->
-                lifecycleScope.launch {
-                    try {
-                        viewModel.remove(ruleId)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        LogUtil.e(AppConfig.TAG, "Failed to delete routing rule $ruleId", error)
-                        toastError(R.string.toast_failure)
-                    }
-                }
-            },
+            onDeleteRule = { ruleId -> lifecycleScope.launch { viewModel.remove(ruleId) } },
             onDomainStrategySelected = { value -> viewModel.setDomainStrategy(value) },
             onImportPredefined = { type -> viewModel.importPredefined(type) },
             onImportClipboard = { viewModel.importFromClipboard() },
@@ -135,20 +121,7 @@ class RoutingSettingActivity : BaseComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        reloadRules()
-    }
-
-    private fun reloadRules() {
-        lifecycleScope.launch {
-            try {
-                viewModel.reload()
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to load routing rules", error)
-                toastError(R.string.toast_failure)
-            }
-        }
+        lifecycleScope.launch { viewModel.reload() }
     }
 }
 

@@ -837,7 +837,9 @@ object MmkvManager {
     internal fun changeRoutingRulesets(change: MutableList<RulesetItem>.() -> Boolean): List<RulesetItem>? =
         withRoutingRulesetLock {
             val rules = readRoutingRulesetsWithIds() ?: return@withRoutingRulesetLock null
-            if (rules.change() && writeRoutingRulesets(rules)) rules else null
+            if (!rules.change()) return@withRoutingRulesetLock null
+            check(writeRoutingRulesets(rules)) { "Failed to persist routing rule edit" }
+            rules
         }
 
     /** Retain locked identities once when replacing the remaining rules from an import or preset. */

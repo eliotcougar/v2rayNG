@@ -52,33 +52,29 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
 
     fun getAll(): List<RulesetItem> = _rulesetsFlow.value
 
-    suspend fun reload() = ruleStorage.withLock {
-        _rulesetsFlow.value = withContext(Dispatchers.IO) {
-            MmkvManager.decodeRoutingRulesetsForEditing().orEmpty()
-        }
+    suspend fun reload() = updateRulesets("load routing rules") {
+        MmkvManager.decodeRoutingRulesetsForEditing().orEmpty()
     }
 
-    suspend fun setEnabled(ruleId: String, enabled: Boolean) = changeRulesets {
+    suspend fun setEnabled(ruleId: String, enabled: Boolean) = changeRulesets(ruleId) {
         val rule = firstOrNull { it.id == ruleId } ?: return@changeRulesets false
         if (rule.enabled == enabled) return@changeRulesets false
         rule.enabled = enabled
         true
     }
 
-    suspend fun move(fromId: String, toId: String): Boolean = changeRulesets {
+    suspend fun move(fromId: String, toId: String): Boolean = changeRulesets(fromId) {
         moveItem(indexOfFirst { it.id == fromId }, indexOfFirst { it.id == toId })
     }
 
-    internal suspend fun move(ruleId: String, command: ReorderCommand): Boolean = changeRulesets {
+    internal suspend fun move(ruleId: String, command: ReorderCommand): Boolean = changeRulesets(ruleId) {
         val from = indexOfFirst { it.id == ruleId }
         val to = command.targetIndex(from, size) ?: return@changeRulesets false
         moveItem(from, to)
     }
 
-    suspend fun remove(ruleId: String) = ruleStorage.withLock {
-        _rulesetsFlow.value = withContext(Dispatchers.IO) {
-            MmkvManager.removeRoutingRuleset(ruleId)
-        }
+    suspend fun remove(ruleId: String) = updateRulesets("delete routing rule $ruleId") {
+        MmkvManager.removeRoutingRuleset(ruleId)
     }
 
     internal fun reloadInBackground() {
@@ -95,7 +91,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     internal fun removeRule(id: String) = queueRuleEdit { remove(id) }
 
     internal fun moveRule(id: String, offset: Int) = queueRuleEdit {
-        changeRulesets {
+        changeRulesets(id) {
             val from = indexOfFirst { it.id == id }
             moveItem(from, from + offset)
         }
@@ -105,15 +101,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         if (isLoading.value) return
         // Reserve the shared storage lock in key-event order, including when Back closes the list.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                withContext(NonCancellable) { edit() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to persist routing rule edit", e)
-                toastError(R.string.toast_failure)
-                reloadInBackground()
-            }
+            withContext(NonCancellable) { edit() }
         }
     }
 
@@ -154,9 +142,19 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         }
     }
 
-    private suspend fun changeRulesets(change: MutableList<RulesetItem>.() -> Boolean): Boolean = ruleStorage.withLock {
-        val saved = withContext(Dispatchers.IO) { MmkvManager.changeRoutingRulesets(change) }
-            ?: return@withLock false
+    private suspend fun changeRulesets(ruleId: String, change: MutableList<RulesetItem>.() -> Boolean) =
+        updateRulesets("edit routing rule $ruleId") { MmkvManager.changeRoutingRulesets(change) }
+
+    private suspend fun updateRulesets(operation: String, load: () -> List<RulesetItem>?): Boolean = ruleStorage.withLock {
+        val saved = try {
+            withContext(Dispatchers.IO) { load() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to $operation", e)
+            toastError(R.string.toast_failure)
+            return@withLock false
+        } ?: return@withLock false
         _rulesetsFlow.value = saved
         true
     }

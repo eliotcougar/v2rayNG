@@ -6,6 +6,7 @@ import android.content.res.AssetManager
 import android.util.Log
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.RoutingType
 import com.v2ray.ang.handler.MmkvManager
@@ -23,9 +24,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.ByteArrayInputStream
@@ -52,7 +55,8 @@ class RoutingSettingsViewModelTest {
             saved = it.getArgument(1)
             true
         }
-        viewModel = RoutingSettingsViewModel(mock<Application>())
+        viewModel = spy(RoutingSettingsViewModel(mock<Application>()))
+        doNothing().whenever(viewModel).toastError(R.string.toast_failure)
         assertEquals(emptyList<RulesetItem>(), viewModel.rulesetsFlow.value)
     }
 
@@ -68,6 +72,8 @@ class RoutingSettingsViewModelTest {
         assertFalse(viewModel.move(first.id, second.id))
         assertFalse(viewModel.move(first.id, ReorderCommand.MoveDown))
         assertFalse(viewModel.setEnabled(first.id, false))
+        assertFalse(viewModel.setEnabled(imported.id, imported.enabled))
+        verify(viewModel, never()).toastError(R.string.toast_failure)
         assertEquals(listOf(imported), MmkvManager.decodeRoutingRulesets())
     }
 
@@ -88,15 +94,33 @@ class RoutingSettingsViewModelTest {
     }
 
     @Test
-    fun aRejectedMoveDoesNotChangeTheVisibleOrder() = runBlocking<Unit> {
+    fun aRejectedMoveReportsFailureWithoutChangingTheVisibleOrder() = runBlocking<Unit> {
         val original = listOf(RulesetItem(id = "first"), RulesetItem(id = "second"))
         saved = JsonUtil.toJson(original)
         viewModel.reload()
         whenever(storage.encode(any<String>(), any<String>())).thenReturn(false)
 
-        assertFalse(viewModel.move("first", "second"))
+        mockStatic(Log::class.java).use {
+            assertFalse(viewModel.move("first", "second"))
+        }
+        verify(viewModel).toastError(R.string.toast_failure)
         assertEquals(original, viewModel.getAll())
         assertEquals(original, MmkvManager.decodeRoutingRulesets())
+    }
+
+    @Test
+    fun aRejectedToggleReportsFailureWithoutChangingTheSwitch() = runBlocking<Unit> {
+        val rule = RulesetItem(id = "first", enabled = true)
+        saved = JsonUtil.toJson(listOf(rule))
+        viewModel.reload()
+        whenever(storage.encode(any<String>(), any<String>())).thenReturn(false)
+
+        mockStatic(Log::class.java).use {
+            assertFalse(viewModel.setEnabled(rule.id, false))
+        }
+        verify(viewModel).toastError(R.string.toast_failure)
+        assertEquals(listOf(rule), viewModel.getAll())
+        assertEquals(listOf(rule), MmkvManager.decodeRoutingRulesets())
     }
 
     @Test
@@ -152,7 +176,10 @@ class RoutingSettingsViewModelTest {
         saved = JsonUtil.toJson(listOf(rule))
         viewModel.reload()
         whenever(storage.encode(any<String>(), any<String>())).thenReturn(false)
-        assertTrue(runCatching { viewModel.remove(rule.id) }.exceptionOrNull() is IllegalStateException)
+        mockStatic(Log::class.java).use {
+            assertFalse(viewModel.remove(rule.id))
+        }
+        verify(viewModel).toastError(R.string.toast_failure)
         assertEquals(listOf(rule), viewModel.getAll())
         assertEquals(listOf(rule), MmkvManager.decodeRoutingRulesets())
     }
@@ -171,12 +198,18 @@ class RoutingSettingsViewModelTest {
 
     @Test
     fun failedIdRepairDoesNotPublishUnsavedIdentities() = runBlocking<Unit> {
+        val previous = listOf(RulesetItem(id = "previous"))
+        saved = JsonUtil.toJson(previous)
+        viewModel.reload()
         val original = """[{"id":"same"},{"id":"same"}]"""
         saved = original
         whenever(storage.encode(any<String>(), any<String>())).thenReturn(false)
-        assertTrue(runCatching { viewModel.reload() }.exceptionOrNull() is IllegalStateException)
+        mockStatic(Log::class.java).use {
+            assertFalse(viewModel.reload())
+        }
+        verify(viewModel).toastError(R.string.toast_failure)
         assertEquals(original, saved)
-        assertEquals(emptyList<RulesetItem>(), viewModel.getAll())
+        assertEquals(previous, viewModel.getAll())
     }
 
     @Test
